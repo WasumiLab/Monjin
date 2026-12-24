@@ -1,0 +1,34 @@
+name: Repository
+
+# What can go wrong in any file: personal data and markdown headers. So it has no path filter.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: .tool-versions
+      - name: Look for personal data
+        run: uv run --locked python ../scripts/check_sensitive.py --all
+      - name: Test the personal-data check
+        run: uv run --locked pytest -q -n 4 ../scripts
+      - name: Check the markdown headers
+        run: uv run --locked python ../scripts/check-frontmatter.py

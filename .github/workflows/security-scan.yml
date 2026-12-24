@@ -1,0 +1,49 @@
+name: Security scan
+
+# New vulnerabilities turn up in packages nobody changed, so this runs daily as well.
+on:
+  push:
+    branches: [main]
+    paths: &locks
+      - 'backend/uv.lock'
+      - 'frontend/bun.lock'
+      - '**/osv-scanner.toml'
+      - '.github/workflows/security-scan.yml'
+  pull_request:
+    paths: *locks
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  # Any finding fails. An exception goes into an osv-scanner.toml beside the lock file, as
+  # [[IgnoredVulns]] with id, effectiveUntil and reason.
+  packages:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare the lock files with known vulnerabilities
+        run: |
+          # The scanner cuts off exactly this path, and GitHub then finds the file a result points to.
+          docker run --rm -v "$PWD:/github/workspace" -w /github/workspace \
+            ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde \
+            scan source -L backend/uv.lock -L frontend/bun.lock --format sarif --output-file osv.sarif
+      - name: Show the findings in the Security tab
+        # A pull request from a fork may not write there.
+        if: ${{ !cancelled() && hashFiles('osv.sarif') != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: osv.sarif
+          category: packages

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.anki.client import AnkiClient
 from app.core.db import get_db
 from app.daos import vocab_dao
+from app.models import AnkiMapping, SyncRun
 from app.schemas.anki import AnkiStatus, MappingIn, MappingOut, NoteTypeOut, SyncOut
 from app.services import anki_service
 
@@ -41,12 +42,12 @@ def note_types(anki: Anki, deck: Annotated[str, Query(min_length=1)]) -> list[No
 
 
 @router.get("/mappings", response_model=list[MappingOut])
-def mappings(db: Db):
+def mappings(db: Db) -> list[AnkiMapping]:
     return vocab_dao.mappings(db)
 
 
 @router.put("/mappings", response_model=MappingOut)
-def save_mapping(db: Db, data: MappingIn):
+def save_mapping(db: Db, data: MappingIn) -> AnkiMapping:
     return anki_service.save_mapping(db, data)
 
 
@@ -56,5 +57,5 @@ def delete_mapping(db: Db, mapping_id: int) -> None:
 
 
 @router.post("/sync", response_model=SyncOut)
-def sync(db: Db, anki: Anki):
+def sync(db: Db, anki: Anki) -> SyncRun:
     return anki_service.sync(db, anki)

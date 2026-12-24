@@ -85,9 +85,11 @@ def test_grading(char, answer, correct):
 def test_the_website_offers_the_answers_the_backend_takes():
     """types.ts repeats them by hand. svelte-check then holds the questionnaire to types.ts."""
     source = (REPO_ROOT / "frontend/src/lib/types.ts").read_text(encoding="utf-8")
-    body = re.search(r"interface ProfileIn \{(.*?)\}", source, re.S)[1]
+    interface = re.search(r"interface ProfileIn \{(.*?)\}", source, re.S)
+    assert interface
     website = {
-        key: set(re.findall(r"'(\w+)'", values)) for key, values in re.findall(r"(\w+): ([^;]+);", body)
+        key: set(re.findall(r"'(\w+)'", values))
+        for key, values in re.findall(r"(\w+): ([^;]+);", interface[1])
     }
     backend = {name: set(get_args(field.annotation)) for name, field in ProfileIn.model_fields.items()}
     assert website == backend

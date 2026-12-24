@@ -6,7 +6,7 @@ from alembic import command
 from alembic.script import ScriptDirectory
 
 from app.core import migrations
-from app.core.config import REPO_ROOT
+from app.core.config import REPO_ROOT, settings
 
 
 @pytest.mark.parametrize(
@@ -129,7 +129,7 @@ def test_only_the_oldest_backups_of_a_series_go(tmp_path):
 
 
 def test_starting_updates_the_database_and_backs_it_up(tmp_path, monkeypatch):
-    monkeypatch.setattr(migrations.settings, "local_dir", tmp_path)
+    monkeypatch.setattr(settings, "local_dir", tmp_path)
     migrations.main()
     assert migrations.is_current() and not (tmp_path / "backups").exists()
     migrations.main()

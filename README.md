@@ -1,5 +1,10 @@
 # Monjin 門人
 
+[![Repository](https://github.com/WasumiLab/Monjin/actions/workflows/repository.yml/badge.svg?branch=main)](https://github.com/WasumiLab/Monjin/actions/workflows/repository.yml)
+[![Backend](https://github.com/WasumiLab/Monjin/actions/workflows/backend.yml/badge.svg?branch=main)](https://github.com/WasumiLab/Monjin/actions/workflows/backend.yml)
+[![Frontend](https://github.com/WasumiLab/Monjin/actions/workflows/frontend.yml/badge.svg?branch=main)](https://github.com/WasumiLab/Monjin/actions/workflows/frontend.yml)
+[![Security scan](https://github.com/WasumiLab/Monjin/actions/workflows/security-scan.yml/badge.svg?branch=main)](https://github.com/WasumiLab/Monjin/actions/workflows/security-scan.yml)
+
 Monjin (門人, "pupil") is a local website for learning to read and write Japanese with the words you already learn in Anki. It runs on your own computer, and your data stays there.
 
 **Works today**

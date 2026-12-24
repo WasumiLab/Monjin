@@ -1,0 +1,16 @@
+# The workflows pin each action by commit, and nothing else would ever move those pins. Packages are
+# not listed here: security-scan.yml watches them, and they are updated by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # The same wait as for packages: frontend/bunfig.toml says why.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    groups:
+      actions:
+        patterns: ['*']

@@ -1,7 +1,6 @@
 {
 	"name": "monjin-frontend",
 	"private": true,
-	"version": "0.1.0",
 	"type": "module",
 	"imports": {
 		"#lib/*": "./src/lib/*"

@@ -1,8 +1,9 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
+from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.core import migrations
@@ -26,7 +27,7 @@ app = FastAPI(title="Monjin", lifespan=lifespan, docs_url=None, redoc_url=None)
 
 
 @app.middleware("http")
-async def only_our_pages(request: Request, call_next):
+async def only_our_pages(request: Request, call_next: RequestResponseEndpoint) -> Response:
     """There is no login, and any website open in the browser can send requests to this port.
     Browsers say where a request comes from: Origin on every request that can change something,
     Sec-Fetch-Site also on plain ones such as an image. Programs like curl send neither."""

@@ -1,11 +1,12 @@
 [project]
 name = "monjin-backend"
-version = "0.1.0"
+# A placeholder, not Monjin's version: see /release.
+version = "0"
 description = "Local backend for Monjin"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",
-    "fastapi>=0.168.4",
+    "fastapi>=0.168",
     "httpx>=0.29.0",
     "pydantic-settings>=2.16.4",
     "sqlalchemy>=2.1.10",
@@ -13,6 +14,8 @@ dependencies = [
 ]
 
 [tool.uv]
+# The same wait as in frontend/bunfig.toml, which says why.
+exclude-newer = "7 days"
 package = false
 
 [tool.ruff]
@@ -35,8 +38,25 @@ pythonpath = ["."]
 
 [dependency-groups]
 dev = [
+    "mypy>=2",
     "pytest>=9.2.0",
     "pytest-xdist>=3.9.0",
     "pyyaml>=6.0.5",
     "ruff>=0.17.8",
+    "types-pyyaml>=6.0.12",
 ]
+
+[tool.mypy]
+files = ["app", "tests", "../scripts"]
+plugins = ["pydantic.mypy"]
+strict = true
+
+[[tool.mypy.overrides]]
+# Tests are checked for wrong calls, but don't have to spell out every type.
+module = ["tests.*", "test_check_sensitive"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
+disallow_untyped_decorators = false
+disallow_any_generics = false
+check_untyped_defs = true

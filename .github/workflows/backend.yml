@@ -1,0 +1,42 @@
+name: Backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'scripts/*.py'
+      - 'frontend/src/lib/types.ts' # a backend test reads it
+      - '.tool-versions'
+      - '.github/workflows/backend.yml'
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version-file: .tool-versions
+      - run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check . ../scripts
+      - name: Format
+        run: uv run ruff format --check . ../scripts
+      - name: Types
+        run: uv run mypy
+      - name: Tests
+        run: uv run pytest -q -n 4 tests

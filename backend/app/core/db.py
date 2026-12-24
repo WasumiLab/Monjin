@@ -1,5 +1,6 @@
 """Engine and sessions. SQLite with WAL, so reading goes on while another connection writes."""
 
+import sqlite3
 from collections.abc import Iterator
 
 from sqlalchemy import Engine, MetaData, create_engine, event
@@ -25,7 +26,7 @@ def make_engine(url: str) -> Engine:
     engine = create_engine(url, connect_args={"check_same_thread": False})
 
     @event.listens_for(engine, "connect")
-    def _pragmas(conn, _record) -> None:
+    def _pragmas(conn: sqlite3.Connection, _record: object) -> None:
         # SQLite's own lower() leaves Ü as it is, so a search for "übung" would miss "Übung".
         conn.create_function("lower", 1, lambda s: s.lower() if isinstance(s, str) else s, deterministic=True)
         cur = conn.cursor()

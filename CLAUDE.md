@@ -22,6 +22,7 @@ local/          PERSONAL, gitignored: the database and everything else that must
 | `backend.md` | backend files | layers, Anki, migrations, tests |
 | `frontend.md` | frontend files | theme, components, Japanese input, phone layout |
 | `content.md` | `content/` | Japanese teaching material |
+| `ci.md` | `.github/` | GitHub workflows |
 
 ## Reviews
 `/ship-block` says which reviewer runs when.
@@ -45,5 +46,6 @@ cd backend && uv run alembic revision --autogenerate -m "what changes"
 cd frontend && bunx shadcn-svelte@latest add <component>   # then: imports of #lib/utils.js → #lib/utils.ts
 ```
 - Checks: step 1 of `/ship-block`.
-- `uv` is in `~/.local/bin`, `bun` in `~/.bun/bin`. Default ports are set in `scripts/dev.sh` and `backend/app/core/config.py`.
+- `uv` is in `~/.local/bin`, `bun` in `~/.bun/bin`, their versions in `.tool-versions`. Default ports are set in `scripts/dev.sh` and `backend/app/core/config.py`.
+- `.github/workflows/`: one per area of the repo, and a daily scan for known vulnerabilities. `/release` publishes a version.
 - `.claude/launch.json` only opens a running website. Start `scripts/dev.sh` with the shell first.

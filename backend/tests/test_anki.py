@@ -1,3 +1,5 @@
+from typing import Any
+
 import httpx
 import pytest
 
@@ -129,7 +131,7 @@ def test_a_second_sync_changes_only_what_changed(mapped, anki):
 
 @pytest.mark.parametrize("mature_first", [True, False])
 def test_the_best_card_of_a_note_counts(mapped, anki, mature_first):
-    kw = {"Expression": "犬", "Meaning": "dog"}
+    kw: Any = {"Expression": "犬", "Meaning": "dog"}
     mature, new = card(9, 0, interval=40, **kw), card(9, 1, type_=0, interval=0, queue=-1, **kw)
     anki.cards[:] = [mature, new] if mature_first else [new, mature]
     mapped.post("/api/anki/sync")

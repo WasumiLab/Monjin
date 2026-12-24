@@ -49,20 +49,23 @@ class AnkiClient:
 
     def version(self) -> int:
         # Asked while a page is loading, so it gives up early.
-        return self.call("version", timeout=3)
+        version: int = self.call("version", timeout=3)
+        return version
 
     def decks(self) -> list[str]:
         return sorted(self.call("deckNames"))
 
     def fields(self, note_type: str) -> list[str]:
-        return self.call("modelFieldNames", modelName=note_type)
+        names: list[str] = self.call("modelFieldNames", modelName=note_type)
+        return names
 
     def note_types(self) -> list[str]:
         return sorted(self.call("modelNames"))
 
     def find_cards(self, deck: str, note_type: str) -> list[int]:
         """Cards in this deck and its subdecks."""
-        return self.call("findCards", query=f"deck:{_quote(deck)} note:{_quote(note_type)}")
+        ids: list[int] = self.call("findCards", query=f"deck:{_quote(deck)} note:{_quote(note_type)}")
+        return ids
 
     def cards_info(self, card_ids: list[int]) -> list[dict[str, Any]]:
         cards: list[dict[str, Any]] = []
@@ -73,10 +76,10 @@ class AnkiClient:
 
     def _card_batch(self, ids: list[int]) -> list[dict[str, Any]]:
         try:
-            return self.call("cardsInfo", cards=ids, fields=list(CARD_KEYS))
+            return list(self.call("cardsInfo", cards=ids, fields=list(CARD_KEYS)))
         except AnkiError:
             # An AnkiConnect from before the `fields` option refuses it.
-            return self.call("cardsInfo", cards=ids)
+            return list(self.call("cardsInfo", cards=ids))
 
 
 def _quote(value: str) -> str:

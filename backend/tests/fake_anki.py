@@ -14,7 +14,9 @@ import httpx
 FIELDS = ["Expression", "Reading", "Meaning", "Audio"]
 
 
-def card(note: int, ord_: int = 0, *, type_: int = 2, interval: int = 30, queue: int | None = None, **fields):
+def card(
+    note: int, ord_: int = 0, *, type_: int = 2, interval: int = 30, queue: int | None = None, **fields: str
+):
     values = {"Expression": "", "Reading": "", "Meaning": "", "Audio": "[sound:x.mp3]", **fields}
     return {
         "cardId": note * 10 + ord_,
@@ -75,7 +77,9 @@ class FakeAnki:
         return FIELDS if modelName == "Vocab" else ["Front", "Back"]
 
     def do_findCards(self, query):
-        deck, note = re.fullmatch(r'deck:"(.*)" note:"(.*)"', query).groups()
+        parts = re.fullmatch(r'deck:"(.*)" note:"(.*)"', query)
+        assert parts, f"unexpected search: {query}"
+        deck, note = parts.groups()
         return [
             c["cardId"]
             for c in self.cards
