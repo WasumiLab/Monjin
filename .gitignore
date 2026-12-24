@@ -1,0 +1,38 @@
+# ── Personal data: never pushed (.claude/rules/privacy.md) ──
+/local
+.sensitive-terms
+*.db
+*.db-*
+*.db.*
+*.sqlite*
+*.apkg
+*.colpkg
+*.anki2*
+*.anki21*
+*.csv
+*.tsv
+*.xlsx
+*.zip
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Frontend
+node_modules/
+.svelte-kit/
+build/
+
+# Scratch
+.DS_Store
+*.tmp

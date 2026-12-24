@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Runs the personal-data check for both hooks. Without Python it stops the commit instead of skipping it.
+set -euo pipefail
+script="$(cd "$(dirname "$0")/.." && pwd)/scripts/check_sensitive.py"
+for uv in "$(command -v uv || true)" "$HOME/.local/bin/uv"; do
+  if [[ -n "$uv" && -x "$uv" ]]; then exec "$uv" run -q --no-project --python 3.12 python "$script" "$@"; fi
+done
+command -v python3 >/dev/null || { echo "⛔ The personal-data check needs uv or python3."; exit 1; }
+exec python3 "$script" "$@"

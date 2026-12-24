@@ -1,0 +1,3 @@
+# Install a version only once it has been public for a week: hijacked releases are usually pulled sooner.
+[install]
+minimumReleaseAge = 604800

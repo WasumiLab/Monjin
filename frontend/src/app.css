@@ -1,0 +1,103 @@
+@import 'tailwindcss';
+
+/* bits-ui marks a chosen option with data-state; the shadcn components style data-checked. */
+@custom-variant data-checked (&:where([data-state='checked'], [data-checked]:not([data-checked='false'])));
+
+:root {
+	color-scheme: light dark;
+	--radius: 0.375rem;
+
+	/* Paper, ink, and indigo dye. */
+	--background: light-dark(oklch(0.975 0.004 240), oklch(0.19 0.018 260));
+	--foreground: light-dark(oklch(0.25 0.03 262), oklch(0.93 0.008 240));
+	--card: light-dark(oklch(1 0 0), oklch(0.23 0.02 260));
+	--muted: light-dark(oklch(0.945 0.007 240), oklch(0.28 0.022 260));
+	--muted-foreground: light-dark(oklch(0.49 0.025 258), oklch(0.72 0.018 250));
+	--border: light-dark(oklch(0.89 0.012 240), oklch(0.34 0.022 260));
+	--input: light-dark(oklch(0.8 0.016 245), oklch(0.43 0.024 260));
+	--primary: light-dark(oklch(0.41 0.105 262), oklch(0.76 0.09 255));
+	--primary-foreground: light-dark(oklch(0.985 0.004 240), oklch(0.2 0.03 262));
+	--accent: light-dark(oklch(0.93 0.022 255), oklch(0.32 0.045 260));
+	--seal: light-dark(oklch(0.56 0.19 30), oklch(0.68 0.17 32));
+	--good: light-dark(oklch(0.48 0.09 160), oklch(0.77 0.1 160));
+
+	/* How well a word sits: one dye, one more dip per state. */
+	--state-new: light-dark(oklch(0.87 0.015 245), oklch(0.4 0.022 260));
+	--state-learning: light-dark(oklch(0.76 0.06 250), oklch(0.5 0.06 260));
+	--state-young: light-dark(oklch(0.59 0.095 256), oklch(0.65 0.09 257));
+	--state-mature: light-dark(oklch(0.38 0.105 263), oklch(0.83 0.075 250));
+}
+
+@theme inline {
+	--font-sans: ui-sans-serif, system-ui, 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif;
+	--font-ja: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif;
+
+	--radius-sm: calc(var(--radius) - 2px);
+	--radius-md: var(--radius);
+	--radius-lg: calc(var(--radius) + 2px);
+	--radius-xl: calc(var(--radius) + 4px);
+
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--foreground);
+	--color-popover: var(--card);
+	--color-popover-foreground: var(--foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--muted);
+	--color-secondary-foreground: var(--foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--foreground);
+	--color-destructive: var(--seal);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--primary);
+	--color-seal: var(--seal);
+	--color-good: var(--good);
+	--color-state-new: var(--state-new);
+	--color-state-learning: var(--state-learning);
+	--color-state-young: var(--state-young);
+	--color-state-mature: var(--state-mature);
+}
+
+@layer base {
+	* {
+		border-color: var(--border);
+	}
+	body {
+		background: var(--background);
+		color: var(--foreground);
+		font-family: var(--font-sans);
+		overflow-wrap: break-word;
+	}
+	h1,
+	h2 {
+		text-wrap: balance;
+	}
+}
+
+/* One square of manuscript paper (原稿用紙), with the dotted centre lines used to practise characters. */
+@utility genko {
+	border: 1px solid var(--input);
+	background-color: var(--card);
+	background-image:
+		repeating-linear-gradient(to bottom, var(--border) 0 3px, transparent 3px 7px),
+		repeating-linear-gradient(to right, var(--border) 0 3px, transparent 3px 7px);
+	background-size:
+		1px 100%,
+		100% 1px;
+	background-position: center;
+	background-repeat: no-repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}
