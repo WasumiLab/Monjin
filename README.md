@@ -11,11 +11,12 @@ Monjin (門人, "pupil") is a local website for learning to read and write Japan
 - Reads your vocabulary and how well you know each word from Anki, through [AnkiConnect](https://ankiweb.net/shared/info/2055492159). It never writes to Anki.
 - A profile from a short questionnaire and a kana check.
 
-**Planned, in this order.** Words alone don't make sentences, so grammar comes first.
-1. A grammar path from zero, with exercises that prefer the words you know
-2. Short texts at your level, with furigana and word lookup
-3. A Claude plugin for chatting in Japanese at your level
-4. Use on a phone
+**Planned, in this order**
+1. Accounts, so that several people can use one server
+2. A grammar path from zero, with exercises that prefer the words you know
+3. Short texts at your level, with furigana and word lookup
+4. A Claude plugin for chatting in Japanese at your level
+5. Use on a phone
 
 ## Start
 
