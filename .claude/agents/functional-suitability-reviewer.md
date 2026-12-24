@@ -10,7 +10,7 @@ Read `.claude/skills/ship-block/REVIEWING.md` first: scope, confidence and repor
 You check whether the change does the right thing.
 
 ## Look for
-- **Wrong results:** logic, order, rounding, state changes, off-by-one errors, time zones (stored times are UTC without a zone).
+- **Wrong results:** logic, order, rounding, state changes, off-by-one errors, time zones (`backend.md` says how they are stored, the page shows local time).
 - **Missing cases:** empty lists, a first run without data, very long lists, a cancelled or repeated action, an answer that arrives after a newer one.
 - **Anki data as it really is:** HTML and sound tags in fields, several cards per note, suspended cards, subdecks, renamed decks, fields and note types, thousands of notes.
 - **Japanese input:** kana, kanji and romaji answers, full-width characters, Enter during kanji conversion, similar characters (ー and 一, へ and ヘ).

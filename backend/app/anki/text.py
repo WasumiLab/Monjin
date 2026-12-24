@@ -19,6 +19,7 @@ _KANJI_RUN = re.compile(rf"^(.*?)({_KANJI}.*)$", re.S)
 
 def plain(value: str) -> str:
     """Tags, sounds and entities removed. Line breaks become '; '."""
+    value = value.replace("\0", "")  # PostgreSQL refuses a text with this character
     value = _HIDDEN.sub("", _SOUND.sub("", value))
     value = _TAG.sub("", _BREAK.sub("\n", _RUBY_READING.sub("", value)))
     lines = (re.sub(r"[ \t\u00a0]+", " ", line).strip() for line in html.unescape(value).split("\n"))

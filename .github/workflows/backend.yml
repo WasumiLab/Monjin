@@ -6,6 +6,7 @@ on:
     paths:
       - 'backend/**'
       - 'scripts/*.py'
+      - 'compose.yaml'
       - 'frontend/src/lib/types.ts' # a backend test reads it
       - '.tool-versions'
       - '.github/workflows/backend.yml'
@@ -32,6 +33,8 @@ jobs:
         with:
           version-file: .tool-versions
       - run: uv sync --locked
+      - name: Start the database
+        run: docker compose up --detach --wait
       - name: Lint
         run: uv run ruff check . ../scripts
       - name: Format

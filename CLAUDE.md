@@ -8,9 +8,10 @@ backend/app/    routers, services, daos, models; anki/ = AnkiConnect client and 
 backend/alembic/ migrations;  backend/tests/  fake_anki.py stands in for Anki
 frontend/src/   routes/ pages; lib/api.ts requests to the backend; lib/components/ui/ shadcn-svelte
 content/        grammar points and sentences (planned)
+compose.yaml    the PostgreSQL database
 compound-docs/  why things were decided: INDEX.md first
 scripts/        start, setup and the checks
-local/          PERSONAL, gitignored: the database and everything else that must never be committed
+local/          PERSONAL, gitignored: backups and everything else that must never be committed
 ```
 
 ## Rules
@@ -46,6 +47,6 @@ cd backend && uv run alembic revision --autogenerate -m "what changes"
 cd frontend && bunx shadcn-svelte@latest add <component>   # then: imports of #lib/utils.js → #lib/utils.ts
 ```
 - Checks: step 1 of `/ship-block`.
-- `uv` is in `~/.local/bin`, `bun` in `~/.bun/bin`, their versions in `.tool-versions`. Default ports are set in `scripts/dev.sh` and `backend/app/core/config.py`.
+- `uv` is in `~/.local/bin`, `bun` in `~/.bun/bin`, their versions in `.tool-versions`. A default port is repeated in every program that uses it: search for the number before changing one.
 - `.github/workflows/`: one per area of the repo, and a daily scan for known vulnerabilities. `/release` publishes a version.
 - `.claude/launch.json` only opens a running website. Start `scripts/dev.sh` with the shell first.

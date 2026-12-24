@@ -80,6 +80,7 @@ def test_search_terms_are_literal():
         ("<ruby>食<rp>(</rp><rt>た</rt><rp>)</rp></ruby>べる", "食べる", "たべる"),
         ("<ruby>日<rt>に</rt>本<rt>ほん</rt></ruby>", "日本", "にほん"),
         ("&nbsp;", "", None),
+        ("\0水", "水", None),
     ],
 )
 def test_word_and_reading(raw, word, reading):
@@ -163,6 +164,15 @@ def test_decks_cant_change_during_a_sync(mapped):
     assert mapped.delete("/api/anki/mappings/1").status_code == 204
 
 
+def test_one_very_long_word_doesnt_stop_the_sync(mapped, anki):
+    long = "".join(
+        chr(0x4E00 + i * 7) for i in range(2500)
+    )  # nothing in it repeats, so it can't be compressed
+    anki.cards.append(card(9, Expression=long, Meaning="a whole text"))
+    assert mapped.post("/api/anki/sync").status_code == 200
+    assert long in words(mapped)
+
+
 def test_a_renamed_field_is_named(mapped):
     mapped.put("/api/anki/mappings", json={**MAPPING, "meaning_field": "Gone"})
     res = mapped.post("/api/anki/sync")
@@ -187,6 +197,7 @@ def test_vocab_search_and_pages(mapped, anki):
     mapped.post("/api/anki/sync")
     assert list(words(mapped, q="übung")) == ["食べる"]
     assert list(words(mapped, q="%")) == []
+    assert list(words(mapped, q="water\0")) == ["水"]
     assert list(words(mapped, state="new")) == ["猫"]
     pages = [list(words(mapped, offset=o, limit=2)) for o in (0, 2)]
     assert len({w for p in pages for w in p}) == 4

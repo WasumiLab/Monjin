@@ -1,5 +1,5 @@
-# The workflows pin each action by commit, and nothing else would ever move those pins. Packages are
-# not listed here: security-scan.yml watches them, and they are updated by hand.
+# The workflows pin each action by commit, and compose.yaml its image by digest. Nothing else would ever
+# move those pins. Packages are not listed here: security-scan.yml watches them, and they are updated by hand.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -14,3 +14,15 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    ignore:
+      # compose.yaml says why a new major version is a job of its own.
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']

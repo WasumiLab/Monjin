@@ -13,6 +13,11 @@ class Settings(BaseSettings):
         env_prefix="MONJIN_", env_file=REPO_ROOT / "backend" / ".env", extra="ignore"
     )
 
+    # Host, user and password are fixed in compose.yaml. A free choice of server would let the backups,
+    # which go through that container, save another database than the one in use.
+    db_port: int = 8772
+    # Only the demo and the tests use another one. The container creates no more than this.
+    db_name: str = "monjin"
     # .claude/rules/privacy.md
     local_dir: Path = REPO_ROOT / "local"
     anki_url: str = "http://127.0.0.1:8775"
@@ -24,13 +29,12 @@ class Settings(BaseSettings):
         # Taken as written, "~/x" would become a folder named "~" inside backend/.
         return REPO_ROOT / value.expanduser()
 
-    @property
-    def db_path(self) -> Path:
-        return self.local_dir / "monjin.db"
+    def url_of(self, db_name: str) -> str:
+        return f"postgresql+psycopg://monjin:monjin@127.0.0.1:{self.db_port}/{db_name}"
 
     @property
     def db_url(self) -> str:
-        return f"sqlite:///{self.db_path}"
+        return self.url_of(self.db_name)
 
 
 settings = Settings()

@@ -1,16 +1,18 @@
-"""Engine and sessions. SQLite with WAL, so reading goes on while another connection writes."""
+"""Engine and sessions."""
 
-import sqlite3
 from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime
 
-from sqlalchemy import Engine, MetaData, create_engine, event
+from sqlalchemy import Connection, DateTime, Engine, MetaData, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
 
 
 class Base(DeclarativeBase):
-    # Batch migrations on SQLite can only change a constraint that has a name.
+    type_annotation_map = {datetime: DateTime(timezone=True)}
+    # A migration can only change a constraint whose name it knows.
     metadata = MetaData(
         naming_convention={
             "ix": "ix_%(column_0_label)s",
@@ -23,19 +25,22 @@ class Base(DeclarativeBase):
 
 
 def make_engine(url: str) -> Engine:
-    engine = create_engine(url, connect_args={"check_same_thread": False})
+    # pool_pre_ping: after a restart of the database, the first requests would otherwise get dead connections.
+    # The time zone is the one PostgreSQL answers in. It stores the same moment in any case.
+    return create_engine(
+        url, pool_pre_ping=True, connect_args={"connect_timeout": 5, "options": "-c timezone=UTC"}
+    )
 
-    @event.listens_for(engine, "connect")
-    def _pragmas(conn: sqlite3.Connection, _record: object) -> None:
-        # SQLite's own lower() leaves Ü as it is, so a search for "übung" would miss "Übung".
-        conn.create_function("lower", 1, lambda s: s.lower() if isinstance(s, str) else s, deterministic=True)
-        cur = conn.cursor()
-        cur.execute("PRAGMA foreign_keys=ON")
-        cur.execute("PRAGMA journal_mode=WAL")
-        cur.execute("PRAGMA busy_timeout=5000")
-        cur.close()
 
-    return engine
+@contextmanager
+def on_server() -> Iterator[Connection]:
+    """For statements about whole databases, which can't come from inside the one they are about."""
+    engine = make_engine(settings.url_of("postgres"))
+    try:
+        with engine.connect() as conn:
+            yield conn
+    finally:
+        engine.dispose()
 
 
 engine = make_engine(settings.db_url)

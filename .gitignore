@@ -5,6 +5,7 @@
 *.db-*
 *.db.*
 *.sqlite*
+*.dump
 *.apkg
 *.colpkg
 *.anki2*

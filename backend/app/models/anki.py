@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import BigInteger, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import BigInteger, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -34,16 +34,14 @@ class Vocab(Base):
     """One Anki note, as of the last sync. Anki owns this data: a sync overwrites it."""
 
     __tablename__ = "vocab"
-    __table_args__ = (Index("ix_vocab_state_word", "state", "word"),)
-
     id: Mapped[int] = mapped_column(primary_key=True)
     mapping_id: Mapped[int] = mapped_column(ForeignKey("anki_mapping.id", ondelete="CASCADE"), index=True)
     anki_note_id: Mapped[int] = mapped_column(BigInteger, unique=True)
     word: Mapped[str]
     reading: Mapped[str | None]
     meaning: Mapped[str]
-    # A plain string: a CHECK constraint would need a table rebuild for every new state.
-    state: Mapped[str] = mapped_column(String(16))
+    # A plain string: PostgreSQL's own enum type would need a migration for every new state.
+    state: Mapped[str] = mapped_column(String(16), index=True)
     interval_days: Mapped[int]
     reps: Mapped[int]
     lapses: Mapped[int]

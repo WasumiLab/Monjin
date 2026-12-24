@@ -1,12 +1,14 @@
 import shutil
-import sqlite3
 
 import pytest
 from alembic import command
 from alembic.script import ScriptDirectory
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 
-from app.core import migrations
+from app.core import backups, migrations
 from app.core.config import REPO_ROOT, settings
+from app.core.db import make_engine
 
 
 @pytest.mark.parametrize(
@@ -28,15 +30,18 @@ def test_only_our_own_pages_get_in(client, headers, status):
     assert client.get("/api/health", headers=headers).status_code == status
 
 
-def test_migrations_match_the_models(db_url):
-    command.check(migrations.alembic_config(db_url))
-    assert migrations.is_current(db_url)
+def test_migrations_match_the_models(empty_db):
+    url = settings.url_of(empty_db)
+    command.upgrade(migrations.alembic_config(url), "head")
+    command.check(migrations.alembic_config(url))
+    assert migrations.is_current(url)
 
 
-def test_down_and_up_again(db_url):
-    cfg = migrations.alembic_config(db_url)
+def test_down_and_up_again(empty_db):
+    cfg = migrations.alembic_config(settings.url_of(empty_db))
+    command.upgrade(cfg, "head")
     command.downgrade(cfg, "base")
-    assert not migrations.is_current(db_url)
+    assert not migrations.is_current(settings.url_of(empty_db))
     command.upgrade(cfg, "head")
 
 
@@ -50,91 +55,206 @@ def test_no_page_with_scripts_from_elsewhere(client):
     assert [client.get(p).status_code for p in ("/docs", "/redoc")] == [404, 404]
 
 
+class Refused(Exception):
+    """As psycopg raises it: with PostgreSQL's code, or without one when nobody answered."""
+
+    def __init__(self, sqlstate):
+        self.sqlstate = sqlstate
+
+
+@pytest.mark.parametrize(
+    ("code", "status", "hint"), [(None, 503, "Docker"), ("57P01", 503, "Docker"), ("54000", 500, "terminal")]
+)
+def test_only_a_database_that_is_down_blames_docker(client, monkeypatch, code, status, hint):
+    def refuse(_):
+        raise OperationalError("SELECT 1", {}, Refused(code))
+
+    monkeypatch.setattr("app.daos.vocab_dao.counts", refuse)
+    res = client.get("/api/vocab/stats")
+    assert res.status_code == status and hint in res.json()["detail"]
+
+
+def query(db_name: str, sql: str) -> list[tuple]:
+    engine = make_engine(settings.url_of(db_name))
+    try:
+        with engine.begin() as conn:
+            result = conn.execute(text(sql))
+            return [tuple(row) for row in result] if result.returns_rows else []
+    finally:
+        engine.dispose()
+
+
 @pytest.fixture
-def scratch_migrations(tmp_path):
-    """A copy of the migrations to which a test can add its own."""
-    shutil.copytree(REPO_ROOT / "backend" / "alembic", tmp_path / "alembic")
-    url = f"sqlite:///{tmp_path / 'scratch.db'}"
-    cfg = migrations.alembic_config(url)
-    cfg.set_main_option("script_location", str(tmp_path / "alembic"))
-    command.upgrade(cfg, "head")
-    head = ScriptDirectory.from_config(cfg).get_current_head()
+def filled_at(empty_db):
+    """Brings a database to a given migration and puts a word in it. A test can then run the next one."""
 
-    def add(body: str):
-        code = (
-            f"import sqlalchemy as sa\nfrom alembic import op\nrevision = 'next'\ndown_revision = {head!r}\n"
+    def fill(revision):
+        command.upgrade(migrations.alembic_config(settings.url_of(empty_db)), revision)
+        query(
+            empty_db,
+            "INSERT INTO anki_mapping (id, deck, note_type, word_field, meaning_field, created_at)"
+            " VALUES (1, 'Deck', 'Type', 'Word', 'Meaning', now())",
         )
-        (tmp_path / "alembic/versions/next.py").write_text(f"{code}def upgrade():\n{body}", encoding="utf-8")
-        return cfg
+        query(
+            empty_db,
+            "INSERT INTO vocab (id, mapping_id, anki_note_id, word, meaning, state, interval_days, reps,"
+            " lapses, suspended) VALUES (1, 1, 10, '水', 'water', 'new', 0, 0, 0, false)",
+        )
+        return empty_db
 
-    db = sqlite3.connect(tmp_path / "scratch.db")
-    db.execute(
-        "INSERT INTO anki_mapping VALUES (1, 'Deck', 'Type', 'Word', NULL, 'Meaning', '2026-01-01 00:00:00')"
-    )
-    db.execute("INSERT INTO vocab VALUES (1, 1, 10, '水', 'みず', 'water', 'new', 0, 0, 0, 0)")
-    db.commit()
-    yield add, db
-    db.close()
+    return fill
 
 
-REBUILD = """
-    with op.batch_alter_table("anki_mapping", recreate="always") as batch:
-        batch.add_column(sa.Column("note", sa.String(), nullable=True))
+COLUMNS = "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'"
+BROKEN = """
+import sqlalchemy as sa
+from alembic import op
+def upgrade():
+    op.add_column("vocab", sa.Column("note", sa.String()))
+    op.execute("DELETE FROM vocab")
+    1 / 0
 """
 
 
-def test_rebuilding_a_table_keeps_its_rows_and_the_rows_pointing_to_it(scratch_migrations):
-    add, db = scratch_migrations
-    command.upgrade(add(REBUILD), "head")
-    assert db.execute("SELECT deck, note FROM anki_mapping").fetchall() == [("Deck", None)]
-    assert db.execute("SELECT word FROM vocab").fetchall() == [("水",)]
-
-
-def test_a_failing_migration_leaves_nothing_behind(scratch_migrations):
-    add, db = scratch_migrations
-    before = list(db.iterdump())
+def test_a_failing_migration_leaves_nothing_behind(filled_at, tmp_path):
+    db = filled_at("head")
+    shutil.copytree(REPO_ROOT / "backend" / "alembic", tmp_path / "alembic")
+    cfg = migrations.alembic_config(settings.url_of(db))
+    cfg.set_main_option("script_location", str(tmp_path / "alembic"))
+    head = ScriptDirectory.from_config(cfg).get_current_head()
+    (tmp_path / "alembic/versions/next.py").write_text(
+        BROKEN + f"revision = 'next'\ndown_revision = {head!r}\n"
+    )
+    before = sorted(query(db, COLUMNS))
     with pytest.raises(ZeroDivisionError):
-        command.upgrade(add(REBUILD + "    1 / 0\n"), "head")
-    assert list(db.iterdump()) == before
+        command.upgrade(cfg, "head")
+    assert sorted(query(db, COLUMNS)) == before
+    assert query(db, "SELECT word FROM vocab") == [("水",)]
 
 
-def test_backup_has_what_is_still_in_the_wal(tmp_path):
-    db = tmp_path / "x.db"
-    conn = sqlite3.connect(db)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("CREATE TABLE t (a)")
-    conn.execute("INSERT INTO t VALUES (1)")
-    conn.commit()
-    copy = sqlite3.connect(migrations.backup(db, tmp_path / "backups/b.db"))
-    assert copy.execute("SELECT a FROM t").fetchall() == [(1,)]
-    copy.close()
-    conn.close()
+@pytest.fixture
+def in_use(filled_at, tmp_path, monkeypatch):
+    """Monjin set to a database with one word in it and to an own folder for backups."""
+    db = filled_at("head")
+    monkeypatch.setattr(settings, "db_name", db)
+    monkeypatch.setattr(settings, "local_dir", tmp_path)
+    return db
 
 
-def test_a_broken_backup_is_not_kept(tmp_path):
-    db = tmp_path / "x.db"
-    db.write_bytes(b"not a database" * 100)
-    with pytest.raises(sqlite3.DatabaseError):
-        migrations.backup(db, tmp_path / "backups/b.db")
+def test_going_back_to_a_backup_twice(in_use, tmp_path):
+    backups.dump(in_use, tmp_path / "backups/b.dump")
+    kept = []
+    try:
+        for word in ("火", "木"):
+            query(in_use, f"UPDATE vocab SET word = '{word}'")
+            kept.append(backups.restore(tmp_path / "backups/b.dump"))
+            assert query(in_use, "SELECT word FROM vocab") == [("水",)]
+            assert query(kept[-1], "SELECT word FROM vocab") == [(word,)]
+        assert migrations.is_current()
+    finally:
+        for name in kept:
+            migrations.drop(name)
+
+
+# So few bytes that the table of contents is still complete, and only the data at the end is not.
+CUT = 40
+
+
+def test_a_backup_that_breaks_off_changes_nothing(in_use, tmp_path):
+    whole = backups.dump(in_use, tmp_path / "backups/b.dump").read_bytes()
+    (tmp_path / "backups/short.dump").write_bytes(whole[:-CUT])
+    with pytest.raises(SystemExit, match="Nothing was changed"):
+        backups.main(["short.dump"])
+    assert query(in_use, "SELECT word FROM vocab") == [("水",)]
+    assert query("postgres", f"SELECT 1 FROM pg_database WHERE datname = '{in_use}_restoring'") == []
+
+
+def test_going_back_while_monjin_runs_changes_nothing(in_use, tmp_path):
+    backups.dump(in_use, tmp_path / "backups/b.dump")
+    running = make_engine(settings.db_url)
+    with running.connect(), pytest.raises(SystemExit, match="Stop it first"):
+        backups.main(["b.dump"])
+    running.dispose()
+    assert query(in_use, "SELECT word FROM vocab") == [("水",)]
+
+
+@pytest.mark.parametrize("failure", ["no such database", "the file breaks off"])
+def test_a_failed_backup_is_not_kept(in_use, tmp_path, monkeypatch, failure):
+    if failure == "no such database":
+        name = "monjin_test_missing"
+    else:
+        name, real = in_use, backups.in_container
+
+        def breaks_off(*command, stdin=None, stdout=None):
+            real(*command, stdin=stdin, stdout=stdout)
+            if stdout:
+                stdout.truncate(stdout.seek(0, 2) - CUT)
+
+        monkeypatch.setattr(backups, "in_container", breaks_off)
+    with pytest.raises(RuntimeError, match="Nothing was changed"):
+        backups.dump(name, tmp_path / "backups/b.dump")
     assert list((tmp_path / "backups").iterdir()) == []
 
 
 def test_only_the_oldest_backups_of_a_series_go(tmp_path):
-    for day in range(100, 100 + migrations.KEEP_BACKUPS + 2):
-        (tmp_path / f"monjin-{day}.db").touch()
-    (tmp_path / "update-001.db").touch()
-    migrations.prune(tmp_path, "monjin-*.db")
+    for day in range(100, 100 + backups.KEEP + 2):
+        (tmp_path / f"monjin-{day}.dump").touch()
+    (tmp_path / "update-001.dump").touch()
+    backups.prune(tmp_path, "monjin-*.dump")
     left = {p.name for p in tmp_path.iterdir()}
-    assert "update-001.db" in left and "monjin-101.db" not in left and "monjin-102.db" in left
+    assert "update-001.dump" in left and "monjin-101.dump" not in left and "monjin-102.dump" in left
 
 
-def test_starting_updates_the_database_and_backs_it_up(tmp_path, monkeypatch):
+def test_starting_updates_the_database_and_backs_it_up(empty_db, tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "local_dir", tmp_path)
-    migrations.main()
-    assert migrations.is_current() and not (tmp_path / "backups").exists()
-    migrations.main()
-    migrations.main()
-    assert len(list((tmp_path / "backups").glob("monjin-*.db"))) == 1
-    command.downgrade(migrations.alembic_config(), "base")
-    migrations.main()
-    assert len(list((tmp_path / "backups").glob("update-*.db"))) == 1 and migrations.is_current()
+    monkeypatch.setattr(settings, "db_name", empty_db)
+    folder = tmp_path / "backups"
+    migrations.main([])
+    assert migrations.is_current() and not folder.exists()
+    migrations.main([])
+    migrations.main([])
+    assert [p.name[:7] for p in folder.iterdir()] == ["monjin-"]
+
+    # As if a newer version of Monjin brought one more migration.
+    updated = []
+
+    def upgrade(*_):
+        updated.append(len(list(folder.glob("update-*-next.dump"))))
+
+    monkeypatch.setattr(migrations, "_heads", lambda _: ("next",))
+    monkeypatch.setattr(command, "upgrade", upgrade)
+    migrations.main([])
+    assert updated == [1]  # the backup was there first
+
+
+def test_a_lost_database_never_pushes_out_the_backups(empty_db, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "local_dir", tmp_path)
+    monkeypatch.setattr(settings, "db_name", empty_db)
+    (tmp_path / "backups").mkdir()
+    (tmp_path / "backups/monjin-20260101.dump").touch()
+    with pytest.raises(SystemExit, match="monjin-20260101.dump"):
+        migrations.main([])
+    assert query(empty_db, COLUMNS) == []
+
+
+def test_a_database_from_a_newer_version_is_left_alone(in_use, tmp_path):
+    query(in_use, "UPDATE alembic_version SET version_num = 'newer'")
+    with pytest.raises(SystemExit, match="newer version"):
+        migrations.main([])
+    assert not (tmp_path / "backups").exists()
+
+
+def test_data_of_the_sqlite_version_is_mentioned(empty_db, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(settings, "local_dir", tmp_path)
+    monkeypatch.setattr(settings, "db_name", empty_db)
+    (tmp_path / "monjin.db").touch()
+    for _ in range(2):
+        migrations.main([])
+        assert "monjin.db" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("name", ["monjin", "postgres", "my_monjin_test"])
+def test_a_database_with_real_data_is_never_dropped(name, monkeypatch):
+    monkeypatch.setattr(migrations, "on_server", lambda: pytest.fail("connected"))
+    with pytest.raises(ValueError):
+        migrations.recreate(name)

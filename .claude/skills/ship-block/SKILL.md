@@ -7,6 +7,7 @@ description: Check, review and document the uncommitted work, then show it to th
 ## 1. Checks
 Run what applies and fix what fails:
 ```
+docker compose up -d --wait
 (cd backend && uv run ruff check . ../scripts && uv run ruff format --check . ../scripts && uv run mypy && uv run pytest -q -n 4)
 (cd frontend && bun run check && bun run test && bun run build)
 (cd backend && uv run python ../scripts/check-frontmatter.py)   # when .claude/ or compound-docs/ changed

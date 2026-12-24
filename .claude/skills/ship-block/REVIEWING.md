@@ -4,10 +4,10 @@ Each rubric in `.claude/agents/` says what to look for. This file holds what the
 
 - **Read-only.** Report, never edit, never commit. The caller applies fixes.
 - **Scope:** the change you were given, as a diff path or, without one, everything uncommitted (`git diff HEAD` plus untracked files). Read the surrounding code to judge it, but report only what the change causes or leaves broken.
-- **Know what this is:** a website for one person, on one laptop, bound to `127.0.0.1`, with SQLite and no login. Don't report what only a server with many users needs: load balancing, rate limits, circuit breakers, horizontal scaling, access control between users. The repository is public, and the code should work for someone who clones it.
+- **Know what this is:** a website for one person, on one laptop, bound to `127.0.0.1`, with PostgreSQL in Docker and no login. Don't report what only a server with many users needs: load balancing, rate limits, circuit breakers, horizontal scaling, access control between users. The repository is public, and the code should work for someone who clones it.
 - **Check before you claim.** Open the code behind each finding. A finding about how a library behaves names where you read that (its installed source, its docs, a test here). Without a source, mark it **unverified** and rate it 75 at most.
 - **A comment is a claim, not proof.** Where a comment, doc or test name disagrees with the code, one of them is wrong, and that is a finding.
-- **Never open `local/`.** It is the learner's personal data, and no review needs it.
+- **Never open `local/` or a database you didn't create.** They may hold the learner's personal data, and no review needs them. To try something, create a database named `monjin_test_…` and drop it afterwards. Don't stop the container: others use it too.
 
 ## Confidence
 

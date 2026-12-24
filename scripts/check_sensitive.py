@@ -18,11 +18,13 @@ from pathlib import Path, PurePosixPath
 FORBIDDEN_PATH = re.compile(
     r"^local(/|$)|(^|/)\.sensitive-terms$|(^|/)\.env(\..+)?$|(^|/)\.claude/settings\.local\.json$"
     # Also with something added, as in monjin.db.bak.
-    r"|\.(db|sqlite3?|apkg|colpkg|anki2|anki21b?|pem|key|csv|tsv|xlsx?|ods|zip|gz|tgz|tar|7z)([.-][^/]*)?$",
+    r"|\.(db|sqlite3?|apkg|colpkg|anki2|anki21b?|pem|key|csv|tsv|xlsx?|ods|zip|gz|tgz|tar|7z|dump)([.-][^/]*)?$",
     re.I,
 )
 FORBIDDEN_START = {
     b"SQLite format 3": "a database",
+    b"PGDMP": "a database",
+    b"--\n-- PostgreSQL database": "a database",
     b"#separator:": "an Anki export",
     b"PK\x03\x04": "an archive",
 }

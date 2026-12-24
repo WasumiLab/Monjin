@@ -20,7 +20,9 @@ def vocab(
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> VocabPage:
-    items, total = vocab_dao.page(db, state, q.strip() if q else None, offset, limit)
+    # PostgreSQL refuses a text with a NUL character.
+    q = q.replace("\0", "").strip() if q else None
+    items, total = vocab_dao.page(db, state, q, offset, limit)
     return VocabPage(items=[VocabOut.model_validate(v) for v in items], total=total)
 
 

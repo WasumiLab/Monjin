@@ -1,22 +1,55 @@
+import uuid
+from contextlib import contextmanager
+
 import pytest
 from alembic import command
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
 from app.anki.client import AnkiClient
 from app.core import migrations
-from app.core.db import get_db, make_engine
+from app.core.config import settings
+from app.core.db import Base, get_db, make_engine
 from app.main import app
 from app.routers.anki import get_anki
 from tests.fake_anki import FakeAnki
 
 
+@contextmanager
+def own_database():
+    # A name of its own per run: two runs at the same time must not empty each other's tables.
+    name = f"monjin_test_{uuid.uuid4().hex[:12]}"
+    migrations.recreate(name)
+    try:
+        yield name
+    finally:
+        migrations.drop(name)
+
+
 @pytest.fixture
-def db_url(tmp_path):
-    """An own database per test, built by the real migrations. Never the learner's."""
-    url = f"sqlite:///{tmp_path / 'test.db'}"
-    command.upgrade(migrations.alembic_config(url), "head")
-    return url
+def empty_db():
+    """The name of a database without tables, for tests that migrate, break or restore one."""
+    with own_database() as name:
+        yield name
+
+
+@pytest.fixture(scope="session")
+def _engine():
+    """One database for all tests of a process, built by the real migrations. Never the learner's."""
+    with own_database() as name:
+        command.upgrade(migrations.alembic_config(settings.url_of(name)), "head")
+        engine = make_engine(settings.url_of(name))
+        yield engine
+        engine.dispose()
+
+
+@pytest.fixture
+def engine(_engine):
+    yield _engine
+    tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    with _engine.begin() as conn:
+        conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
 
 
 @pytest.fixture
@@ -25,8 +58,7 @@ def anki():
 
 
 @pytest.fixture
-def client(db_url, anki):
-    engine = make_engine(db_url)
+def client(engine, anki):
     new_session = sessionmaker(engine, expire_on_commit=False)
 
     def own_session():
@@ -39,7 +71,6 @@ def client(db_url, anki):
     # Not entered as a context manager, so the lifespan never looks at the real database.
     yield TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False)
     app.dependency_overrides.clear()
-    engine.dispose()
 
 
 MAPPING = {

@@ -11,7 +11,7 @@ You check what happens when something goes wrong. The learning history can't be 
 
 ## Look for
 - **Lost or half-written data:** a write outside one transaction, a sync or migration that breaks off in the middle, deleting rows because an answer was empty.
-- **Migrations and backups:** a table rebuild that loses rows or triggers a cascade, a backup that is incomplete or can't be restored, a migration without a backup.
+- **Migrations and backups:** a change that loses rows or triggers a cascade, a backup that is incomplete or can't be restored, a migration without a backup.
 - **Anki is often closed.** Everything except syncing must work without it. Also: Anki closes during a sync, answers slowly, shows a dialog and blocks, or another program sits on the port.
 - **Two at once:** double clicks, two browser tabs, two programs writing to the same database.
 - **Silent failures:** an error swallowed or shown as an empty list, a page that loads forever, a button that stays disabled after a failure.

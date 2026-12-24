@@ -2,10 +2,11 @@
 # One-time setup on a machine. Safe to run again.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export PATH="$HOME/.local/bin:$HOME/.bun/bin:$PATH"
+export PATH="$HOME/.local/bin:$HOME/.bun/bin:$PATH:$HOME/.docker/bin"
 
 command -v uv >/dev/null || { echo "uv is missing. Install it: https://docs.astral.sh/uv/"; exit 1; }
 command -v bun >/dev/null || { echo "bun is missing. Install it: https://bun.sh"; exit 1; }
+docker compose version >/dev/null 2>&1 || { echo "Docker or its Compose plugin is missing. Install it: https://docs.docker.com/get-started/get-docker/"; exit 1; }
 # An older bun can't read the lock file.
 need=1.4 have=$(bun --version)
 [[ "$(printf '%s\n' "$need" "$have" | sort -V | head -1)" == "$need" ]] || { echo "bun $have is too old, Monjin needs $need. Run: bun upgrade"; exit 1; }
@@ -19,7 +20,7 @@ mkdir -p local/backups
 # One term per line (names, employer, anything that must never be public). Blocked by scripts/check_sensitive.py.
 T
 git check-ignore -q local || { echo "⛔ local/ is not gitignored: fix .gitignore first"; exit 1; }
-echo "✓ local/ holds your data and is never committed"
+echo "✓ local/ holds your backups and is never committed"
 
 (cd backend && uv sync --quiet --locked)
 (cd frontend && bun install --frozen-lockfile >/dev/null)

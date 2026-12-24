@@ -15,9 +15,10 @@ describe('isSubmitEnter', () => {
 
 describe('when', () => {
 	const now = new Date('2026-12-24T12:00:00Z');
-	it('reads a time without a zone as UTC', () => {
-		expect(when('2026-12-24T11:45:00', now)).toBe('15 min ago');
-		expect(when('2026-12-24T12:00:00', now)).toBe('just now');
+	it('shows the time of the place where the reader is', () => {
+		expect(when('2026-12-24T11:45:00Z', now)).toBe('15 min ago');
+		expect(when('2026-12-24T12:00:00Z', now)).toBe('just now');
+		expect(when('2026-12-24T16:30:00Z', new Date('2026-12-24T18:00:00Z'))).toBe('today at 01:30');
 	});
 });
 

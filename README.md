@@ -20,7 +20,7 @@ Monjin (門人, "pupil") is a local website for learning to read and write Japan
 
 ## Start
 
-You need git, [uv](https://docs.astral.sh/uv/) and [bun](https://bun.sh) 1.4 or newer. Tested on macOS.
+You need git, [uv](https://docs.astral.sh/uv/), [bun](https://bun.sh) 1.4 or newer, and [Docker](https://docs.docker.com/get-started/get-docker/), which runs the database and has to be open. Tested on macOS.
 
 ```bash
 git clone https://github.com/WasumiLab/Monjin.git && cd Monjin
@@ -34,7 +34,7 @@ scripts/setup.sh
 scripts/dev.sh
 ```
 
-Then open http://127.0.0.1:8771. To look around without Anki, run `scripts/dev.sh --demo`.
+Then open http://127.0.0.1:8771. To look around without Anki, run `scripts/dev.sh --demo`. Ctrl+C stops Monjin. The database keeps running in Docker until you run `docker compose stop`.
 
 ## Connect Anki
 
@@ -49,9 +49,15 @@ Monjin has no keyboard of its own: your system has one. On a Mac, open System Se
 
 ## Your data
 
-Everything personal is in `local/`, which git ignores. A check before every commit blocks personal data and secrets. It only knows your name or employer if you add them to `local/.sensitive-terms`. Monjin has no login and only answers requests from your own computer, so don't open its ports to a network.
+Your data is in a PostgreSQL database that Docker keeps on this computer, outside the repository. `docker compose down --volumes` would delete it. Its backups are in `local/`, which git ignores. A check before every commit blocks personal data and secrets. It only knows your name or employer if you add them to `local/.sensitive-terms`. Monjin has no login and only answers requests from your own computer, so don't open its ports to a network.
 
-**Go back to a backup:** `scripts/dev.sh` keeps the most recent copies in `local/backups/`, one per day and one before each database update. Stop Monjin, delete `local/monjin.db`, `local/monjin.db-wal` and `local/monjin.db-shm`, then copy the backup to `local/monjin.db`.
+**Go back to a backup:** `scripts/dev.sh` keeps the most recent copies in `local/backups/`, one per day and one before each database update. Stop Monjin with Ctrl+C, leave Docker running and name the file:
+
+```bash
+(cd backend && uv run python -m app.core.backups <file>)
+```
+
+The database from before is kept under another name, which the command tells you.
 
 ## Licence
 

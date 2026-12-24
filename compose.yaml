@@ -1,0 +1,29 @@
+# Monjin's database, for running it on this computer and for the tests. scripts/dev.sh starts it.
+# The name is fixed, so every copy of the repository on a computer shares one database server.
+name: monjin
+
+services:
+  db:
+    # The major version is bound to the data in the volume: a new one can't read it and needs a dump
+    # and a restore.
+    image: postgres:18-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    environment:
+      # Not a secret: the port below only answers this computer.
+      POSTGRES_USER: monjin
+      POSTGRES_PASSWORD: monjin
+      # PostgreSQL's own sort order. The operating system's can change with an image update, and every
+      # text index would then be wrong without a message.
+      POSTGRES_INITDB_ARGS: --locale-provider=builtin --locale=C.UTF-8
+    ports:
+      - 127.0.0.1:${MONJIN_DB_PORT:-8772}:5432
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      # Over the network: during its first setup the image runs a server that only answers locally.
+      test: pg_isready -q -h 127.0.0.1 -U monjin
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  data:
