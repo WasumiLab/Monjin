@@ -6,8 +6,26 @@ description: Approval, commits, compound docs and how to write. Always loaded.
 ## Approval and commits
 - Finish a step, run `/ship-block`, show the result and wait. After the user approves, commit and push to `main` without asking again.
 - What a page looks like and how it behaves is the user's decision. Let them see it before it is committed.
-- One coherent change per commit. Message: `<type>: <what changes>` in lowercase and imperative, with the reason in the body when it isn't obvious. Types: `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `chore`.
+- One coherent change per commit.
 - Never name parts of a plan ("phase 2", "step 3") in code, docs or commits. They mean nothing once the plan is gone.
+
+## Commit messages
+```
+<type>(v<version>): <what changes>
+
+<why, when it isn't obvious>
+
+- <what changed, one point each>
+
+BREAKING CHANGE: <what someone has to do or loses when updating>
+
+Review-rounds: code N, prose N, visual N
+<attribution>
+```
+- **Title:** lowercase, imperative, no full stop, about 50 characters. Types: `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `chore`.
+- **Version:** the release the work ships in, so the one after the newest git tag. `/release` says how to choose it.
+- **Breaking:** a `!` before the colon, and the paragraph. Leave both out otherwise.
+- **Review-rounds** counts the passes of the code reviewers, of the docs reviewers, and the looks at the pages. It stands directly above the attribution, or git doesn't read it as a trailer. A commit without reviewers has none.
 
 ## Compound docs
 - Work with real decisions gets a doc in `compound-docs/`, from `TEMPLATE.md`, listed in `INDEX.md`. A small fix doesn't.

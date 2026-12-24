@@ -16,7 +16,7 @@ gh run list --commit "$(git rev-parse HEAD)"
 Stop if something is uncommitted or unpushed, if the branch isn't `main`, or if a check failed or still runs. An area without changes has no run for this commit: look at its last one on `main`.
 
 ## 2. Which version?
-From the commits since the last tag (`git log --oneline <tag>..HEAD`; for the first release, all):
+The titles of the commits since the last tag name it (`git log --oneline <tag>..HEAD`; for the first release, all). Check that it still fits what they contain:
 - **minor** (v0.1.0 → v0.2.0): something new for the learner, or a database update.
 - **patch** (v0.2.0 → v0.2.1): only fixes and upkeep.
 - **v1.0.0** is the user's decision.
