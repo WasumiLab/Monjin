@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { mayUseAnki } from '#lib/account.svelte.ts';
 	import { api, message } from '#lib/api.ts';
 	import Notice from '#lib/components/Notice.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -72,8 +71,6 @@
 		<p class="text-muted-foreground">
 			{#if q || only}
 				No word matches. Try another search or filter.
-			{:else if !mayUseAnki()}
-				No words yet. For now only an admin can load words from Anki.
 			{:else}
 				No words yet. <a class="text-primary underline underline-offset-4" href="/anki">Connect Anki</a> to load them.
 			{/if}

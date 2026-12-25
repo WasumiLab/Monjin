@@ -33,21 +33,11 @@ class BusyError(MonjinError):
     status_code = 503
 
 
-class AnkiUnavailableError(MonjinError):
-    status_code = 503
-
-    def __init__(self, url: str):
-        super().__init__(f"Can't reach Anki at {url}. Is Anki open, with AnkiConnect set to this port?")
-
-
-class AnkiBusyError(MonjinError):
-    status_code = 503
-
-    def __init__(self) -> None:
-        super().__init__("Anki is open but doesn't answer. Close any open window in Anki and try again.")
+class TooLargeError(MonjinError):
+    status_code = 413
 
 
 class AnkiError(MonjinError):
-    """AnkiConnect answered, but with an error or something unexpected."""
+    """What the page read from Anki doesn't fit, so nothing was changed."""
 
-    status_code = 502
+    status_code = 422

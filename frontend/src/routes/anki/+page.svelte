@@ -1,16 +1,20 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { mayUseAnki } from '#lib/account.svelte.ts';
+	import * as anki from '#lib/anki.ts';
 	import { api, message } from '#lib/api.ts';
 	import Notice from '#lib/components/Notice.svelte';
 	import SyncButton from '#lib/components/SyncButton.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
 	import { NativeSelect, NativeSelectOption } from '#lib/components/ui/native-select/index.ts';
 	import { count } from '#lib/text.ts';
-	import type { AnkiStatus, Mapping, MappingIn, NoteType } from '#lib/types.ts';
+	import type { Mapping, MappingIn, NoteType } from '#lib/types.ts';
 
-	let status = $state<AnkiStatus>();
+	/** Undefined until Anki was asked. */
+	let connected = $state<boolean>();
+	let port = $state<number | null>(anki.port());
+	let choosingPort = $state(false);
 	let mappings = $state<Mapping[]>([]);
 	let decks = $state<string[]>([]);
 	let deck = $state('');
@@ -23,7 +27,6 @@
 	let error = $state('');
 
 	const type = $derived(types?.find((t) => t.name === typeName));
-	const port = $derived(status ? new URL(status.url).port : '');
 
 	const slots = [
 		{ key: 'word', label: 'Word', hint: 'as written in Japanese' },
@@ -38,28 +41,47 @@
 			await work();
 		} catch (e) {
 			error = message(e);
+			// Closed in the meantime: the steps to connect it are what helps now.
+			if (e instanceof anki.AnkiUnreachable) connected = false;
 		} finally {
 			busy = false;
 		}
 	}
 
-	const connect = () =>
+	async function look() {
+		connected = false; // stays so if Anki answers with an error
+		if (!(await anki.isConnected())) return;
+		decks = await anki.decks();
+		connected = true;
+		choosingPort = false;
+	}
+
+	const load = () =>
 		run(async () => {
 			// Our own list first: it must show even when Anki takes its time.
 			mappings = await api.get<Mapping[]>('/anki/mappings');
 			adding = !mappings.length;
-			if (!mayUseAnki()) return;
-			status = await api.get<AnkiStatus>('/anki/status');
-			if (status.connected) decks = await api.get<string[]>('/anki/decks');
+			await look();
 		});
-	onMount(connect);
+	onMount(load);
+
+	const connect = (e: SubmitEvent) => {
+		e.preventDefault();
+		return run(async () => {
+			if (!anki.isPort(port)) throw new Error('A port is a number from 1 to 65535.');
+			anki.usePort(port);
+			connected = false;
+			await anki.connect();
+			await look();
+		});
+	};
 
 	const pickDeck = () =>
 		run(async () => {
 			types = undefined;
 			typeName = '';
 			if (!deck) return;
-			const found = await api.get<NoteType[]>('/anki/note-types', { deck }).catch((e) => {
+			const found = await anki.noteTypes(deck).catch((e) => {
 				// Back to no choice: picking the same deck again would not count as a change.
 				deck = '';
 				throw e;
@@ -112,36 +134,51 @@
 
 <h1 class="text-2xl font-semibold tracking-tight">Anki</h1>
 
-{#if !mayUseAnki()}
-	<p class="text-muted-foreground mt-2 max-w-2xl text-sm">
-		For now only an admin can connect Anki, because Monjin reads the one on the computer where it runs.
-	</p>
-{:else if !status && busy}
+{#if connected === undefined && busy}
 	<p class="text-muted-foreground mt-2 text-sm">Looking for Anki…</p>
-{:else if status}
-	<p class="mt-2 flex items-center gap-2 text-sm">
-		<span class={['size-2.5 rounded-full', status.connected ? 'bg-good' : 'bg-seal']}></span>
-		{status.connected ? 'Connected. Monjin only reads from Anki.' : 'Not connected.'}
-	</p>
+{:else if connected !== undefined}
+	<div class="mt-2 text-sm sm:flex sm:min-h-7 sm:items-center sm:gap-2">
+		<p class="flex items-baseline gap-2">
+			<span class={['size-2.5 shrink-0 rounded-full', connected ? 'bg-good' : 'bg-seal']}></span>
+			{connected ? `Connected on port ${anki.port()}. Monjin only reads from Anki.` : 'Not connected.'}
+		</p>
+		{#if connected && !choosingPort}
+			<!-- On a phone in its own line, with its text below the text above. -->
+			<Button class="max-sm:mt-1 max-sm:ml-2" variant="ghost" size="sm" onclick={() => (choosingPort = true)} disabled={busy || syncing}>Change port</Button>
+		{/if}
+	</div>
 {/if}
-{#if status?.error}<p class="text-muted-foreground mt-1 max-w-2xl text-sm">{status.error}</p>{/if}
 {#if error}
 	<div class="mt-4 flex flex-col items-start gap-3">
 		<Notice>{error}</Notice>
-		{#if !adding || !decks.length}<Button variant="outline" onclick={connect} disabled={busy}>Try again</Button>{/if}
+		{#if connected === undefined}<Button variant="outline" onclick={load} disabled={busy}>Try again</Button>{/if}
 	</div>
 {/if}
 
-{#if status && !status.connected}
+{#snippet portForm()}
+	<form class="mt-5 space-y-1.5" onsubmit={connect}>
+		<Label for="port">Port of AnkiConnect</Label>
+		<div class="flex items-center gap-2">
+			<Input id="port" class="w-28 pointer-coarse:h-11" type="number" min={1} max={65535} required bind:value={port} />
+			<Button type="submit" class="pointer-coarse:h-11" disabled={busy || syncing}>{busy ? 'Connecting…' : 'Connect'}</Button>
+		</div>
+	</form>
+{/snippet}
+
+{#if connected && choosingPort}{@render portForm()}{/if}
+
+{#if connected === false}
 	<section class="mt-8 max-w-2xl">
 		<h2 class="text-lg font-medium">Connect Anki on this computer</h2>
+		<p class="text-muted-foreground mt-1 text-sm">Do this on the computer where you use Anki. A phone can't be connected, but it shows the words you synced there.</p>
 		<ol class="marker:text-muted-foreground mt-3 list-decimal space-y-2 pl-5">
 			<li>Install <a class="text-primary underline underline-offset-4" href="https://apps.ankiweb.net" target="_blank" rel="noreferrer">Anki</a>, open it and press Sync to load your cards from AnkiWeb.</li>
 			<li>In Anki, open Tools → Add-ons → Get Add-ons and enter <code class="bg-muted rounded px-1.5 py-0.5 select-all">2055492159</code>. This installs AnkiConnect.</li>
-			<li>Select AnkiConnect in the add-on list, press Config and set <code class="bg-muted rounded px-1.5 py-0.5">"webBindPort": {port}</code>.</li>
+			<li>Select AnkiConnect in the add-on list, press Config and set <code class="bg-muted rounded px-1.5 py-0.5">"webBindPort": {anki.DEFAULT_PORT}</code>. If you use another port, enter it below.</li>
 			<li>Restart Anki and leave it open.</li>
+			<li>Press Connect. If Anki asks whether this website may use it, choose Yes. Anki warns that a website could then change your cards. Monjin only reads them.</li>
 		</ol>
-		<Button class="mt-5" onclick={connect} disabled={busy}>Check again</Button>
+		{@render portForm()}
 	</section>
 {/if}
 
@@ -158,7 +195,7 @@
 						</p>
 					</div>
 					<div class="flex shrink-0 flex-wrap justify-end gap-1">
-						{#if status?.connected}
+						{#if connected}
 							<Button variant="ghost" size="sm" onclick={() => change(m)} disabled={busy || syncing}>Change fields</Button>
 						{/if}
 						<Button variant="ghost" size="sm" onclick={() => remove(m)} disabled={busy || syncing}>Remove</Button>
@@ -167,15 +204,22 @@
 			{/each}
 		</ul>
 		<div class="mt-5 flex flex-wrap items-start gap-3">
-			{#if mayUseAnki()}<SyncButton bind:busy={syncing} />{/if}
-			{#if status?.connected && !adding}
+			<SyncButton
+				bind:busy={syncing}
+				onunreachable={() => (connected = false)}
+				onsynced={() => {
+					// Anki was opened in the meantime.
+					if (!connected) run(look);
+				}}
+			/>
+			{#if connected && !adding}
 				<Button variant="outline" onclick={() => (adding = true)}>Add another deck</Button>
 			{/if}
 		</div>
 	</section>
 {/if}
 
-{#if status?.connected && adding}
+{#if connected && adding}
 	<section class="mt-10 max-w-2xl">
 		<h2 class="text-lg font-medium">{mappings.some((m) => m.deck === deck) ? 'Change a deck' : mappings.length ? 'Add a deck' : 'Choose your vocabulary deck'}</h2>
 		<div class="mt-4 space-y-5">

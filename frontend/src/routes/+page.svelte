@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { mayUseAnki } from '#lib/account.svelte.ts';
 	import { api, message } from '#lib/api.ts';
 	import Notice from '#lib/components/Notice.svelte';
 	import StateBar from '#lib/components/StateBar.svelte';
@@ -40,9 +39,7 @@
 			done: !!mappings?.length,
 			title: 'Connect your Anki deck',
 			numeral: '二',
-			text: mayUseAnki()
-				? 'Monjin reads your words and how well you know them. It never changes anything in Anki.'
-				: 'Not possible yet with your own Anki. For now only an admin can connect one.',
+			text: 'Monjin reads your words and how well you know them. It never changes anything in Anki.',
 			href: '/anki',
 			action: 'Connect'
 		}
@@ -67,7 +64,7 @@
 						<h2 class="font-medium">{step.title}</h2>
 						<p class="text-muted-foreground text-sm">{step.done ? 'Done' : step.text}</p>
 					</div>
-					{#if !step.done && (mayUseAnki() || step.href !== '/anki')}
+					{#if !step.done}
 						<Button href={step.href} variant={i === next ? 'default' : 'outline'}>{step.action}</Button>
 					{/if}
 				</li>
@@ -84,7 +81,7 @@
 				{stats.total && stats.last_sync ? `Last synced ${when(stats.last_sync.finished_at)}` : 'Your deck is set up. Sync it to load your words.'}
 			</p>
 			{#if stats.total}<div class="mt-6"><StateBar {stats} /></div>{/if}
-			{#if mayUseAnki()}<div class="mt-8"><SyncButton onsynced={load} /></div>{/if}
+			<div class="mt-8"><SyncButton onsynced={load} /></div>
 		</section>
 	{/if}
 {/if}

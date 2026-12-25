@@ -22,7 +22,6 @@ class Settings(BaseSettings):
     db_name: str = "monjin"
     # .claude/rules/privacy.md
     local_dir: Path = REPO_ROOT / "local"
-    anki_url: str = "http://127.0.0.1:8775"
     frontend_port: int = 8771
     # Empty: this computer, at frontend_port.
     public_url: str = ""

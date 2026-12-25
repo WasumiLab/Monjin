@@ -14,6 +14,7 @@ from app.core.time import utcnow
 from app.exceptions import BusyError
 from app.models import Invitation, LoginSession, PasswordReset, UserAccount
 from app.schemas.account import NAME, JoinIn
+from app.schemas.anki import FIELD_MAX, SYNC_MAX_BYTES
 from app.services import account_service
 from tests.conftest import PASSWORD
 
@@ -47,9 +48,9 @@ def move(new_session, model, **ago):
 
 
 def test_the_website_knows_the_same_limits():
-    """types.ts repeats them for its texts and forms."""
+    """types.ts repeats them, so that the page can keep to them before it sends anything."""
     source = (REPO_ROOT / "frontend/src/lib/types.ts").read_text(encoding="utf-8")
-    website = {name: int(value) for name, value in re.findall(r"export const (\w+) = (\d+);", source)}
+    website = {name: int(value) for name, value in re.findall(r"export const (\w+) = ([\d_]+);", source)}
     password = JoinIn.model_json_schema()["properties"]["password"]
     shortest, longest = re.findall(r"\d+", NAME.split("]")[1])
     assert str(UserAccount.__table__.c.name.type) == f"VARCHAR({longest})"
@@ -59,6 +60,8 @@ def test_the_website_knows_the_same_limits():
         "NAME_MIN": int(shortest),
         "NAME_MAX": int(longest),
         "STAYS_FOR_DAYS": account_service.STAYS_FOR.days,
+        "SYNC_MAX_BYTES": SYNC_MAX_BYTES,
+        "FIELD_MAX": FIELD_MAX,
     }
 
 

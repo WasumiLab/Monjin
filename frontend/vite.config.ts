@@ -11,7 +11,7 @@ export default defineConfig({
 		tailwindcss(),
 		sveltekit({
 			adapter: adapter({ fallback: 'index.html' }),
-			// A script from anywhere else never runs, and nothing a page holds can be sent anywhere else.
+			// A script from anywhere else never runs, and nothing a page holds can be sent to another website.
 			csp: {
 				mode: 'hash', // the built page is one static file, and a nonce in it would never change
 				directives: {
@@ -19,7 +19,8 @@ export default defineConfig({
 					'script-src': ['self'],
 					'style-src': ['self', 'unsafe-inline'],
 					'img-src': ['self', 'data:'],
-					'connect-src': ['self'],
+					// Besides Monjin, only programs on the learner's own computer. Anki's port can be chosen.
+					'connect-src': ['self', 'http://127.0.0.1:*'],
 					'object-src': ['none'],
 					'base-uri': ['none'],
 					'form-action': ['self'],
@@ -39,6 +40,10 @@ export default defineConfig({
 		proxy: { '/api': BACKEND }
 	},
 	// The demo runs at the same address. What a page keeps in the browser must not mix with the real website's.
-	define: { 'import.meta.env.MONJIN_DB_NAME': JSON.stringify(process.env.MONJIN_DB_NAME ?? 'monjin') },
+	define: {
+		'import.meta.env.MONJIN_DB_NAME': JSON.stringify(process.env.MONJIN_DB_NAME ?? 'monjin'),
+		// Only the demo sets another one, so that it never reads the real Anki.
+		'import.meta.env.MONJIN_ANKI_PORT': JSON.stringify(process.env.MONJIN_ANKI_PORT ?? '8775')
+	},
 	test: { include: ['src/**/*.test.ts'], environment: 'node' }
 });

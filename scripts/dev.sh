@@ -30,7 +30,7 @@ docker compose up --detach --wait || { echo "Monjin's database didn't start. The
 
 if [[ -n "$demo" ]]; then
   port="${MONJIN_DEMO_ANKI_PORT:-8776}"
-  export MONJIN_DB_NAME=monjin_demo MONJIN_ANKI_URL="http://127.0.0.1:$port"
+  export MONJIN_DB_NAME=monjin_demo MONJIN_ANKI_PORT="$port"
   migrate=(--recreate)
   (cd backend && exec uv run --locked python -m tests.fake_anki "$port") & pids+=($!)
 fi

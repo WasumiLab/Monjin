@@ -5,6 +5,8 @@ export const NAME_MAX = 32;
 export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 200;
 export const STAYS_FOR_DAYS = 30;
+export const SYNC_MAX_BYTES = 40_000_000;
+export const FIELD_MAX = 3_000;
 
 export interface Account {
 	id: number;
@@ -36,17 +38,14 @@ export interface Link {
 export const VOCAB_STATES = ['new', 'learning', 'young', 'mature'] as const;
 export type VocabState = (typeof VOCAB_STATES)[number];
 
-export interface AnkiStatus {
-	connected: boolean;
-	url: string;
-	error: string | null;
-}
-
-export interface NoteType {
+export interface NoteTypeIn {
 	name: string;
 	cards: number;
 	fields: string[];
 	sample: Record<string, string>;
+}
+
+export interface NoteType extends NoteTypeIn {
 	guess_word: string | null;
 	guess_reading: string | null;
 	guess_meaning: string | null;
@@ -64,7 +63,31 @@ export interface Mapping extends MappingIn {
 	id: number;
 }
 
+export interface CardIn {
+	type: number;
+	queue: number;
+	interval: number;
+	reps: number;
+	lapses: number;
+}
+
+export interface NoteIn {
+	id: number;
+	fields: Record<string, string>;
+	cards: CardIn[];
+}
+
+export interface DeckIn extends Mapping {
+	notes: NoteIn[];
+}
+
+export interface SyncIn {
+	last_sync: number | null;
+	decks: DeckIn[];
+}
+
 export interface SyncRun {
+	id: number;
 	finished_at: string;
 	added: number;
 	updated: number;

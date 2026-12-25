@@ -10,14 +10,13 @@ Monjin (門人, "pupil") is a website for learning to read and write Japanese wi
 **Works today**
 - Reads your vocabulary and how well you know each word from Anki, through [AnkiConnect](https://ankiweb.net/shared/info/2055492159). It never writes to Anki.
 - A profile from a short questionnaire and a kana check.
-- Accounts by invitation. Nobody sees the words or results of anyone else.
+- Accounts by invitation. Everyone syncs with the Anki on their own computer, and nobody sees the words or results of anyone else.
 
 **Planned, in this order**
-1. Everyone syncs with the Anki on their own computer. For now Monjin reads the one on the computer where it runs, and only an admin can use it.
-2. A grammar path from zero, with exercises that prefer the words you know
-3. Short texts at your level, with furigana and word lookup
-4. A Claude plugin for chatting in Japanese at your level
-5. Use on a phone
+1. A grammar path from zero, with exercises that prefer the words you know
+2. Short texts at your level, with furigana and word lookup
+3. A Claude plugin for chatting in Japanese at your level
+4. Use on a phone
 
 ## Start
 
@@ -39,9 +38,9 @@ The first start prints a link that creates your account. It works once, and the 
 
 ## Connect Anki
 
-1. Install [Anki](https://apps.ankiweb.net) on the same computer and sync it.
+1. Install [Anki](https://apps.ankiweb.net) on the computer where you open Monjin and sync it.
 2. Tools → Add-ons → Get Add-ons, code `2055492159`.
-3. Select AnkiConnect, press Config and set `"webBindPort": 8775`. Monjin doesn't use the default 8765, because other local tools do. [backend/.env.example](backend/.env.example) shows how to use another port.
+3. Select AnkiConnect, press Config and set `"webBindPort": 8775`. Monjin doesn't use the default 8765, because other local tools do. For another port, enter it on Monjin's Anki page.
 4. Restart Anki and leave it open while you sync.
 
 ## Type Japanese

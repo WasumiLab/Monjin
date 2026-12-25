@@ -49,7 +49,7 @@ def commit(repo: Path, path: str = "a.md", data: str | bytes = "harmless", messa
     [
         ("a.md", "harmless"),
         ("a.md", f"noreply{AT}anthropic.com and t{AT}example.com and 1+n{AT}users.noreply.github.com"),
-        ("backend/.env.example", "# MONJIN_ANKI_URL="),
+        ("backend/.env.example", "# MONJIN_PUBLIC_URL="),
         ("icon.png", b"\x89PNG\r\n\x1a\n\x00\xff\xfe\x00"),
     ],
 )

@@ -8,7 +8,6 @@ dependencies = [
     "alembic>=1.20.1",
     "argon2-cffi>=25.1",
     "fastapi>=0.168",
-    "httpx>=0.29.0",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
     "sqlalchemy>=2.1.10",
@@ -40,6 +39,7 @@ pythonpath = ["."]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "mypy>=2",
     "pytest>=9.2.0",
     "pytest-xdist>=3.9.0",

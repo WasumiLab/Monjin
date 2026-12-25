@@ -36,23 +36,38 @@ THEIR_DECK = {**MAPPING, "deck": "Test::Core"}
 class Case:
     method: str
     route: str
-    json: Any = None
+    json: Any = None  # or a function that builds it
     params: Any = None
     # The first user has nothing yet. A query that returns the first row it finds then shows the other's.
     new_here: bool = False
-    # The id in the path is one of the second user's.
+    # The id in the path or the body is one of the second user's.
     theirs: type[Base] | None = None
+    # What the answer to such an id is.
+    refused: int = 404
 
     def __str__(self) -> str:
         extra = " (new)" if self.new_here else " (theirs)" if self.theirs else ""
         return f"{self.method} {self.route}{extra}"
 
 
+def sync_into(db, user_id: int) -> dict[str, Any]:
+    """What a page sends to put a word into the deck of this user, or into one that doesn't exist."""
+    deck = db.scalars(select(AnkiMapping).filter_by(user_id=user_id)).first()
+    last = db.scalars(select(SyncRun).filter_by(user_id=user_id)).first()
+    setup = {"id": deck.id, "deck": deck.deck} if deck else {"id": 4711, "deck": THEIR_DECK["deck"]}
+    fields = {"Expression": "水", "Reading": "みず", "Meaning": "water"}
+    cards = [{"type": 0, "queue": 0, "interval": 0, "reps": 0, "lapses": 0}]
+    notes = [{"id": 1, "fields": fields, "cards": cards}]
+    return {"last_sync": last and last.id, "decks": [{**MAPPING, **setup, "notes": notes}]}
+
+
 CASES = [
     Case("GET", "/api/anki/mappings"),
     Case("PUT", "/api/anki/mappings", json={**THEIR_DECK, "reading_field": None}),
     Case("DELETE", "/api/anki/mappings/{mapping_id}", theirs=AnkiMapping),
-    Case("POST", "/api/anki/sync"),
+    Case("POST", "/api/anki/sync", json=sync_into),
+    # Without a deck of their own, theirs would be the only one to compare with.
+    Case("POST", "/api/anki/sync", json=sync_into, new_here=True, theirs=AnkiMapping, refused=409),
     Case("GET", "/api/vocab"),
     Case("GET", "/api/vocab", params={"q": "secret"}),
     Case("GET", "/api/vocab/stats"),
@@ -66,9 +81,7 @@ CASES = [
 
 # Nothing to filter. Those in ONLY_ADD still have to leave the other user alone.
 WITHOUT_OWNER_FILTER = {
-    ("GET", "/api/anki/status"): "only asks Anki",
-    ("GET", "/api/anki/decks"): "only asks Anki",
-    ("GET", "/api/anki/note-types"): "only asks Anki",
+    ("POST", "/api/anki/note-types"): "only answers to what is sent",
     ("GET", "/api/profile/kana-check"): "draws characters at random",
     ("POST", "/api/profile/kana-check"): "only adds a row, with the owner from the login",
     ("GET", "/api/auth/me"): "finds the login by the secret in the cookie",
@@ -88,12 +101,6 @@ OPEN = {
     ("POST", "/api/auth/sign-out"),
     ("POST", "/api/auth/join"),
     ("POST", "/api/auth/reset"),
-}
-FOR_ADMINS = {
-    ("GET", "/api/anki/status"),
-    ("GET", "/api/anki/decks"),
-    ("GET", "/api/anki/note-types"),
-    ("POST", "/api/anki/sync"),
 }
 
 
@@ -173,15 +180,16 @@ def check(browser, new_session, monkeypatch):
                     # Without the second user, the id simply doesn't exist: the answers must be the same.
                     owned_by_other = select(case.theirs).filter_by(user_id=other_id)
                     their_row = getattr(db.scalars(owned_by_other).first(), "id", 4711)
+                body = case.json(db, other_id if case.theirs else my_id) if callable(case.json) else case.json
             before = rows_of(new_session, other_id)
             url = case.route.format(mapping_id=their_row, user_id=my_id)
             with monkeypatch.context() as patch:
                 patch.setattr(owner, "owned_by", filter_)
-                res = me.request(case.method, url, json=case.json, params=case.params)
+                res = me.request(case.method, url, json=body, params=case.params)
             answers.append((res.status_code, comparable(res.json()) if res.content else None))
             assert rows_of(new_session, other_id) == before, "changed the other user's rows"
         assert answers[0] == answers[1], "the answer depends on the other user"
-        expected = {404} if case.theirs else {200, 204}
+        expected = {case.refused} if case.theirs else {200, 204}
         assert answers[0][0] in expected, answers[0]
 
     return run
@@ -287,7 +295,7 @@ def test_a_page_of_another_account_is_refused(browser, method, route):
 @pytest.mark.parametrize(("method", "route"), ROUTES)
 def test_what_only_admins_may_do(browser, method, route):
     refused = ask(browser("kenji"), method, route).status_code == 403
-    assert refused == ((method, route) in FOR_ADMINS or route.startswith("/api/admin/"))
+    assert refused == route.startswith("/api/admin/")
 
 
 # Tables without a required owner, and why.

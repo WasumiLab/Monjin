@@ -27,7 +27,7 @@ def current_login(db: Session, secret: str) -> tuple[LoginSession | None, bool]:
     """The login behind a cookie, and whether it was extended, so that the cookie has to follow."""
     now = utcnow()
     login = account_dao.login(db, security.hash_secret(secret), now)
-    # Gives the connection back: what follows may wait for Anki or for a password check.
+    # Gives the connection back: what follows may take long without needing the database.
     db.commit()
     if login is None or not login.stays or now - login.last_seen_at < EXTEND_EVERY:
         return login, False

@@ -8,13 +8,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
-from app.anki.client import AnkiClient
 from app.core import migrations, security
 from app.core.config import settings
 from app.core.db import Base, get_db, make_engine
 from app.main import app
 from app.models import UserAccount
-from app.routers.anki import get_anki
 from app.services import account_service
 from tests.fake_anki import FakeAnki
 
@@ -85,7 +83,7 @@ def new_session(engine):
 
 
 @pytest.fixture
-def browser(new_session, anki):
+def browser(new_session):
     """Opens a new browser, signed in to a new account if a name is given."""
 
     def own_session():
@@ -94,7 +92,6 @@ def browser(new_session, anki):
             yield session
 
     app.dependency_overrides[get_db] = own_session
-    app.dependency_overrides[get_anki] = lambda: AnkiClient("http://anki.test", anki.transport())
 
     def open_browser(name=None, admin=False):
         # Not entered as a context manager, so the lifespan never looks at the real database.
@@ -114,7 +111,7 @@ def browser(new_session, anki):
 
 @pytest.fixture
 def client(browser):
-    """Signed in as an admin, who may also use Anki."""
+    """Signed in as an admin, who may also use the admin endpoints."""
     return browser("hana", admin=True)
 
 
@@ -125,6 +122,21 @@ MAPPING = {
     "reading_field": "Reading",
     "meaning_field": "Meaning",
 }
+
+
+def read_anki(client, anki):
+    """What the page sends for a sync, as `sync` in frontend/src/lib/anki.ts puts it together."""
+    decks = client.get("/api/anki/mappings").json()
+    last = client.get("/api/vocab/stats").json()["last_sync"]
+    for deck in decks:
+        notes: dict[int, dict] = {}
+        wanted = {deck["word_field"], deck["reading_field"], deck["meaning_field"]}
+        for c in anki.do_cardsInfo(anki.do_findCards(f'deck:"{deck["deck"]}" note:"{deck["note_type"]}"')):
+            fields = {k: v["value"] for k, v in c["fields"].items() if k in wanted}
+            note = notes.setdefault(c["note"], {"id": c["note"], "fields": fields, "cards": []})
+            note["cards"].append({k: c[k] for k in ("type", "queue", "interval", "reps", "lapses")})
+        deck["notes"] = list(notes.values())
+    return {"last_sync": last and last["id"], "decks": decks}
 
 
 @pytest.fixture

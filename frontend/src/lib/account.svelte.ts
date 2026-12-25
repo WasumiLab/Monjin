@@ -15,9 +15,6 @@ export const session = $state({
 	error: ''
 });
 
-/** The same limit as `only_admins` in backend/app/routers/anki.py. */
-export const mayUseAnki = () => !!session.account?.is_admin;
-
 export async function load() {
 	session.error = '';
 	if (signingOut()) {
