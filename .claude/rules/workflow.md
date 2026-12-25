@@ -3,8 +3,13 @@ description: Approval, commits, compound docs and how to write. Always loaded.
 ---
 # Workflow
 
+## Branches
+- **`main` is always a stable version.** Never commit or push to it directly.
+- Each piece of work gets a branch from the newest `main`, named after its commit type: `feat/grammar-lessons`, `fix/sync-timeout`.
+- It reaches `main` through a pull request, merged when every check is green and the user says so. Don't squash: the commit messages would be lost.
+
 ## Approval and commits
-- Finish a step, run `/ship-block`, show the result and wait. After the user approves, commit and push to `main` without asking again.
+- Finish a step, run `/ship-block`, show the result and wait. After the user approves, commit and push to the branch without asking again.
 - What a page looks like and how it behaves is the user's decision. Let them see it before it is committed.
 - One coherent change per commit.
 - Never name parts of a plan ("phase 2", "step 3") in code, docs or commits. They mean nothing once the plan is gone.
