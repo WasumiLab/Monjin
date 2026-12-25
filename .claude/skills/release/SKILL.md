@@ -24,7 +24,7 @@ The titles of the commits since the last tag name it (`git log --oneline --no-me
 An argument given with the command wins.
 
 ## 3. Release notes
-For someone who uses Monjin, not for who builds it. Group by what they notice, not by commit. Leave out empty sections, changes to checks, rules or skills, and bugs that no released version had.
+For someone who uses Monjin, not for who builds it. Group by what they notice, not by commit. "Before you update" comes from the pull requests. Leave out empty sections, changes to checks, rules or skills, and bugs that no released version had.
 ```
 <one sentence: what this version is about>
 

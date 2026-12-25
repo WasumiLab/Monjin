@@ -28,13 +28,19 @@ Handle the findings as step 3 of `/ship-block` says. The fixes are new work: the
 If the branch has one, rewrite it into the form of `compound-docs/TEMPLATE.md` instead of adding to it, and drop the order in which it happened. Set `status: done` and let `/ship-block` review it.
 
 ## 5. Show and stop
-Tell the user what the branch brings, what the reviewers found, what was fixed, what was skipped and why, and what wasn't tested. Show title and text of the pull request:
+Show the user the title and text of the pull request. The text says everything they need for their decision. Leave out what is empty, and test results: GitHub shows the checks.
 ```
 <one or two sentences: what changes for the learner, and why>
 
 - <what matters, one point each>
 
-**Not tested:** <or leave it out>
+### Before you update
+<only if someone has to do something, such as a new setting>
+
+### Review
+<what the reviewers found and what was fixed; what was skipped and why; what wasn't tested>
+Decisions: <link to the compound doc>
+
 <attribution>
 ```
 The title is version and topic, like the branch: `v0.2.0: grammar lessons`. Then wait. The yes covers opening it and merging it once every check is green. If anything but a check changes after it, ask again.
