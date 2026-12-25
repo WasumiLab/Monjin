@@ -1,5 +1,38 @@
 /** The backend's answers. Keep in step with backend/app/schemas/. */
 
+export const NAME_MIN = 2;
+export const NAME_MAX = 32;
+export const PASSWORD_MIN = 10;
+export const PASSWORD_MAX = 200;
+export const STAYS_FOR_DAYS = 30;
+
+export interface Account {
+	id: number;
+	name: string;
+	is_admin: boolean;
+	/** This browser's login, to sign out exactly that one. */
+	login: number;
+}
+
+export interface ListedAccount {
+	id: number;
+	name: string;
+	created_at: string;
+}
+
+export interface Invitation {
+	id: number;
+	makes_admin: boolean;
+	created_at: string;
+	expires_at: string;
+}
+
+export interface Link {
+	id: number;
+	url: string;
+	expires_at: string;
+}
+
 export const VOCAB_STATES = ['new', 'learning', 'young', 'mature'] as const;
 export type VocabState = (typeof VOCAB_STATES)[number];
 

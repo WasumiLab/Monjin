@@ -13,9 +13,18 @@ export function when(time: string, now = new Date()): string {
 	const minutes = Math.round((now.getTime() - date.getTime()) / 60_000);
 	if (minutes < 1) return 'just now';
 	if (minutes < 60) return `${minutes} min ago`;
-	const clock = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-	if (date.toDateString() === now.toDateString()) return `today at ${clock}`;
-	return `${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} at ${clock}`;
+	if (date.toDateString() === now.toDateString()) return `today at ${clock(date)}`;
+	return moment(time);
+}
+
+export function moment(time: string): string {
+	const date = new Date(time);
+	const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+	return `${day} at ${clock(date)}`;
+}
+
+function clock(date: Date): string {
+	return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 
 export function count(n: number, one: string): string {

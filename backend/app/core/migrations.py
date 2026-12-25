@@ -85,16 +85,16 @@ def main(args: list[str]) -> None:
     before = _version(cfg)
     if not args:
         _stop_if_unexpected(cfg, before)
-        if (sqlite := settings.local_dir / "monjin.db").exists():
-            print(f"Note: {sqlite} is from a version of Monjin with another database.")
-            print("It is kept, but not used. The note goes away when you move the file somewhere else.")
     pending = before != _heads(cfg)
     if before and pending:
         backups.before_update("_".join(_heads(cfg)))
     if before:
         backups.daily()
     if pending:
-        command.upgrade(cfg, "head")
+        try:
+            command.upgrade(cfg, "head")
+        except RuntimeError as e:
+            sys.exit(str(e))
         print("Database updated.")
 
 

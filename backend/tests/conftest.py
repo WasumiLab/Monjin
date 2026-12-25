@@ -3,16 +3,19 @@ from contextlib import contextmanager
 
 import pytest
 from alembic import command
+from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
 from app.anki.client import AnkiClient
-from app.core import migrations
+from app.core import migrations, security
 from app.core.config import settings
 from app.core.db import Base, get_db, make_engine
 from app.main import app
+from app.models import UserAccount
 from app.routers.anki import get_anki
+from app.services import account_service
 from tests.fake_anki import FakeAnki
 
 
@@ -57,9 +60,33 @@ def anki():
     return FakeAnki()
 
 
+PASSWORD = "seven green frogs"
+
+
+@pytest.fixture(autouse=True)
+def default_address(monkeypatch):
+    """Not what the developer has set in backend/.env."""
+    monkeypatch.setattr(settings, "public_url", "")
+    monkeypatch.setattr(settings, "frontend_port", 8771)
+    monkeypatch.setattr(settings, "db_name", "monjin")
+
+
+@pytest.fixture(autouse=True)
+def quick_passwords(monkeypatch):
+    """The real cost of a password check would be most of the time the tests take."""
+    quick = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+    monkeypatch.setattr(security, "_hasher", quick)
+    monkeypatch.setattr(security, "_nobody", quick.hash("nobody"))
+
+
 @pytest.fixture
-def client(engine, anki):
-    new_session = sessionmaker(engine, expire_on_commit=False)
+def new_session(engine):
+    return sessionmaker(engine, expire_on_commit=False)
+
+
+@pytest.fixture
+def browser(new_session, anki):
+    """Opens a new browser, signed in to a new account if a name is given."""
 
     def own_session():
         # One per request, as in the app: with a shared one, a forgotten commit goes unnoticed.
@@ -68,9 +95,27 @@ def client(engine, anki):
 
     app.dependency_overrides[get_db] = own_session
     app.dependency_overrides[get_anki] = lambda: AnkiClient("http://anki.test", anki.transport())
-    # Not entered as a context manager, so the lifespan never looks at the real database.
-    yield TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False)
+
+    def open_browser(name=None, admin=False):
+        # Not entered as a context manager, so the lifespan never looks at the real database.
+        opened = TestClient(app, base_url="http://127.0.0.1", raise_server_exceptions=False)
+        if name:
+            with new_session() as db:
+                user = UserAccount(name=name, password_hash=security.hash_password(PASSWORD), is_admin=admin)
+                db.add(user)
+                _, secret = account_service._open_login(db, user, False, None)
+                opened.cookies.set("monjin", secret)
+                opened.headers["x-monjin-account"] = str(user.id)
+        return opened
+
+    yield open_browser
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(browser):
+    """Signed in as an admin, who may also use Anki."""
+    return browser("hana", admin=True)
 
 
 MAPPING = {

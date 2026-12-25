@@ -1,17 +1,18 @@
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.daos import owner
 from app.models import AnkiMapping, SyncRun, Vocab, VocabState
 
 
-def by_note_id(db: Session) -> dict[int, Vocab]:
-    return {v.anki_note_id: v for v in db.scalars(select(Vocab))}
+def by_note_id(db: Session, user_id: int) -> dict[int, Vocab]:
+    return {v.anki_note_id: v for v in db.scalars(select(Vocab).where(owner.owned_by(Vocab, user_id)))}
 
 
 def page(
-    db: Session, state: VocabState | None, q: str | None, offset: int, limit: int
+    db: Session, user_id: int, state: VocabState | None, q: str | None, offset: int, limit: int
 ) -> tuple[list[Vocab], int]:
-    where: list[ColumnElement[bool]] = []
+    where = [owner.owned_by(Vocab, user_id)]
     if state:
         where.append(Vocab.state == state)
     if q:
@@ -25,23 +26,37 @@ def page(
     return list(items), total
 
 
-def counts(db: Session) -> dict[VocabState, int]:
-    rows = db.execute(select(Vocab.state, func.count()).group_by(Vocab.state))
+def counts(db: Session, user_id: int) -> dict[VocabState, int]:
+    rows = db.execute(
+        select(Vocab.state, func.count()).where(owner.owned_by(Vocab, user_id)).group_by(Vocab.state)
+    )
     found = {state: n for state, n in rows}
     return {s: found.get(s.value, 0) for s in VocabState}
 
 
-def last_sync(db: Session) -> SyncRun | None:
-    return db.scalars(select(SyncRun).order_by(SyncRun.id.desc()).limit(1)).first()
+def last_sync(db: Session, user_id: int) -> SyncRun | None:
+    return db.scalars(
+        select(SyncRun).where(owner.owned_by(SyncRun, user_id)).order_by(SyncRun.id.desc()).limit(1)
+    ).first()
 
 
-def mappings(db: Session) -> list[AnkiMapping]:
-    return list(db.scalars(select(AnkiMapping).order_by(AnkiMapping.id)))
+def mappings(db: Session, user_id: int) -> list[AnkiMapping]:
+    return list(
+        db.scalars(select(AnkiMapping).where(owner.owned_by(AnkiMapping, user_id)).order_by(AnkiMapping.id))
+    )
 
 
-def mapping(db: Session, mapping_id: int) -> AnkiMapping | None:
-    return db.get(AnkiMapping, mapping_id)
+def mapping(db: Session, user_id: int, mapping_id: int) -> AnkiMapping | None:
+    return db.scalars(
+        select(AnkiMapping).where(owner.owned_by(AnkiMapping, user_id), AnkiMapping.id == mapping_id)
+    ).first()
 
 
-def mapping_for(db: Session, deck: str, note_type: str) -> AnkiMapping | None:
-    return db.scalars(select(AnkiMapping).filter_by(deck=deck, note_type=note_type)).first()
+def mapping_for(db: Session, user_id: int, deck: str, note_type: str) -> AnkiMapping | None:
+    return db.scalars(
+        select(AnkiMapping).where(
+            owner.owned_by(AnkiMapping, user_id),
+            AnkiMapping.deck == deck,
+            AnkiMapping.note_type == note_type,
+        )
+    ).first()

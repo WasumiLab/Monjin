@@ -37,6 +37,7 @@ fi
 
 cd backend
 uv run --locked python -m app.core.migrations ${migrate[@]+"${migrate[@]}"}
+uv run --locked python -m app.account_links
 uv run --locked uvicorn app.main:app --host 127.0.0.1 --port "$MONJIN_BACKEND_PORT" ${reload[@]+"${reload[@]}"} & pids+=($!)
 cd ../frontend
 bun run dev & pids+=($!)

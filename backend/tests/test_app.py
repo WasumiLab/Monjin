@@ -1,14 +1,15 @@
 import shutil
+from urllib.parse import urlsplit
 
 import pytest
 from alembic import command
 from alembic.script import ScriptDirectory
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import OperationalError
 
 from app.core import backups, migrations
-from app.core.config import REPO_ROOT, settings
-from app.core.db import make_engine
+from app.core.config import REPO_ROOT, Settings, settings
+from app.core.db import Base, make_engine
 
 
 @pytest.mark.parametrize(
@@ -30,11 +31,46 @@ def test_only_our_own_pages_get_in(client, headers, status):
     assert client.get("/api/health", headers=headers).status_code == status
 
 
+@pytest.mark.parametrize(
+    ("given", "address", "https"),
+    [
+        ("", "http://127.0.0.1:8771", False),
+        ("https://Monjin.example.com/", "https://monjin.example.com", True),
+        ("https://monjin.example.com:443", "https://monjin.example.com", True),
+        ("https://monjin.example.com:8443", "https://monjin.example.com:8443", True),
+        ("http://localhost:9000", "http://localhost:9000", False),
+    ],
+)
+def test_the_address_on_a_server(given, address, https):
+    found = Settings(public_url=given, frontend_port=8771)
+    assert (found.address, found.https) == (address, https)
+    assert address in found.origins and (not given or len(found.origins) == 1)
+    assert urlsplit(address).hostname in found.hosts
+
+
+@pytest.mark.parametrize(
+    "given",
+    ["http://monjin.example.com", "monjin.example.com", "https://a.example.com/x", "https://門.example.com"],
+)
+def test_an_address_that_would_be_unsafe_or_wrong(given):
+    with pytest.raises(ValueError):
+        Settings(public_url=given)
+
+
 def test_migrations_match_the_models(empty_db):
     url = settings.url_of(empty_db)
     command.upgrade(migrations.alembic_config(url), "head")
     command.check(migrations.alembic_config(url))
     assert migrations.is_current(url)
+
+
+def test_every_primary_key_is_the_one_of_the_model(engine):
+    """Alembic neither writes nor checks a change of a primary key."""
+    found = inspect(engine)
+    for table in Base.metadata.sorted_tables:
+        assert found.get_pk_constraint(table.name)["constrained_columns"] == [
+            c.name for c in table.primary_key
+        ]
 
 
 def test_down_and_up_again(empty_db):
@@ -46,13 +82,13 @@ def test_down_and_up_again(empty_db):
 
 
 def test_a_crash_is_not_mistaken_for_a_lost_connection(client, monkeypatch):
-    monkeypatch.setattr("app.daos.vocab_dao.counts", lambda _: 1 / 0)
+    monkeypatch.setattr("app.daos.vocab_dao.counts", lambda *_: 1 / 0)
     res = client.get("/api/vocab/stats")
     assert res.status_code == 500 and "terminal" in res.json()["detail"]
 
 
 def test_no_page_with_scripts_from_elsewhere(client):
-    assert [client.get(p).status_code for p in ("/docs", "/redoc")] == [404, 404]
+    assert [client.get(p).status_code for p in ("/docs", "/redoc", "/openapi.json")] == [404, 404, 404]
 
 
 class Refused(Exception):
@@ -66,7 +102,7 @@ class Refused(Exception):
     ("code", "status", "hint"), [(None, 503, "Docker"), ("57P01", 503, "Docker"), ("54000", 500, "terminal")]
 )
 def test_only_a_database_that_is_down_blames_docker(client, monkeypatch, code, status, hint):
-    def refuse(_):
+    def refuse(*_):
         raise OperationalError("SELECT 1", {}, Refused(code))
 
     monkeypatch.setattr("app.daos.vocab_dao.counts", refuse)
@@ -84,21 +120,32 @@ def query(db_name: str, sql: str) -> list[tuple]:
         engine.dispose()
 
 
+# From this one on, a deck and a word need an owner.
+OWNERS = "8d0b9ee25e8a"
+
+
 @pytest.fixture
 def filled_at(empty_db):
     """Brings a database to a given migration and puts a word in it. A test can then run the next one."""
 
-    def fill(revision):
+    def fill(revision, owned=True):
         command.upgrade(migrations.alembic_config(settings.url_of(empty_db)), revision)
+        column, value = ("user_id, ", "1, ") if owned else ("", "")
+        if owned:
+            query(
+                empty_db,
+                "INSERT INTO user_account (id, name, password_hash, is_admin, created_at)"
+                " VALUES (1, 'hana', '', false, now())",
+            )
         query(
             empty_db,
-            "INSERT INTO anki_mapping (id, deck, note_type, word_field, meaning_field, created_at)"
-            " VALUES (1, 'Deck', 'Type', 'Word', 'Meaning', now())",
+            f"INSERT INTO anki_mapping ({column}id, deck, note_type, word_field, meaning_field, created_at)"
+            f" VALUES ({value}1, 'Deck', 'Type', 'Word', 'Meaning', now())",
         )
         query(
             empty_db,
-            "INSERT INTO vocab (id, mapping_id, anki_note_id, word, meaning, state, interval_days, reps,"
-            " lapses, suspended) VALUES (1, 1, 10, '水', 'water', 'new', 0, 0, 0, false)",
+            f"INSERT INTO vocab ({column}id, mapping_id, anki_note_id, word, meaning, state, interval_days,"
+            f" reps, lapses, suspended) VALUES ({value}1, 1, 10, '水', 'water', 'new', 0, 0, 0, false)",
         )
         return empty_db
 
@@ -114,6 +161,23 @@ def upgrade():
     op.execute("DELETE FROM vocab")
     1 / 0
 """
+
+
+def test_rows_without_an_owner_stop_the_update(filled_at):
+    db = filled_at("233cfe3d9cbb", owned=False)
+    before = sorted(query(db, COLUMNS))
+    with pytest.raises(RuntimeError, match="Nothing was changed"):
+        command.upgrade(migrations.alembic_config(settings.url_of(db)), OWNERS)
+    assert sorted(query(db, COLUMNS)) == before
+    assert query(db, "SELECT word FROM vocab") == [("水",)]
+
+
+def test_the_start_says_why_it_stops(filled_at, tmp_path, monkeypatch):
+    db = filled_at("233cfe3d9cbb", owned=False)
+    monkeypatch.setattr(settings, "db_name", db)
+    monkeypatch.setattr(settings, "local_dir", tmp_path)
+    with pytest.raises(SystemExit, match="Nothing was changed"):
+        migrations.main([])
 
 
 def test_a_failing_migration_leaves_nothing_behind(filled_at, tmp_path):
@@ -242,15 +306,6 @@ def test_a_database_from_a_newer_version_is_left_alone(in_use, tmp_path):
     with pytest.raises(SystemExit, match="newer version"):
         migrations.main([])
     assert not (tmp_path / "backups").exists()
-
-
-def test_data_of_the_sqlite_version_is_mentioned(empty_db, tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(settings, "local_dir", tmp_path)
-    monkeypatch.setattr(settings, "db_name", empty_db)
-    (tmp_path / "monjin.db").touch()
-    for _ in range(2):
-        migrations.main([])
-        assert "monjin.db" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("name", ["monjin", "postgres", "my_monjin_test"])

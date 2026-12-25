@@ -19,6 +19,7 @@ describe('when', () => {
 		expect(when('2026-12-24T11:45:00Z', now)).toBe('15 min ago');
 		expect(when('2026-12-24T12:00:00Z', now)).toBe('just now');
 		expect(when('2026-12-24T16:30:00Z', new Date('2026-12-24T18:00:00Z'))).toBe('today at 01:30');
+		expect(when('2026-12-20T16:30:00Z', now)).toBe('21 Dec 2026 at 01:30');
 	});
 });
 

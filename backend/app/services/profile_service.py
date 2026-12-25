@@ -2,32 +2,26 @@ from sqlalchemy.orm import Session
 
 from app.daos import profile_dao
 from app.exceptions import MonjinError
-from app.models import Assessment, Profile
+from app.models import Assessment
 from app.schemas.profile import AssessmentOut, KanaCheckIn, KanaCheckOut, ProfileFields, ProfileIn, ProfileOut
 from app.services import kana
 
 
-def _measured(db: Session) -> list[AssessmentOut]:
-    return [AssessmentOut.model_validate(a) for a in profile_dao.newest_assessments(db)]
+def get(db: Session, user_id: int) -> ProfileOut:
+    row = profile_dao.get(db, user_id)
+    return ProfileOut(
+        stated=ProfileFields.model_validate(row) if row else None,
+        measured=[AssessmentOut.model_validate(a) for a in profile_dao.newest_assessments(db, user_id)],
+    )
 
 
-def get(db: Session) -> ProfileOut:
-    row = profile_dao.get(db)
-    return ProfileOut(stated=ProfileFields.model_validate(row) if row else None, measured=_measured(db))
-
-
-def save(db: Session, data: ProfileIn) -> ProfileOut:
-    row = profile_dao.get(db)
-    if row is None:
-        db.add(Profile(id=1, **data.model_dump()))
-    else:
-        for key, value in data.model_dump().items():
-            setattr(row, key, value)
+def save(db: Session, user_id: int, data: ProfileIn) -> ProfileOut:
+    profile_dao.save(db, user_id, data.model_dump())
     db.commit()
-    return get(db)
+    return get(db, user_id)
 
 
-def check_kana(db: Session, data: KanaCheckIn) -> KanaCheckOut:
+def check_kana(db: Session, user_id: int, data: KanaCheckIn) -> KanaCheckOut:
     if len({a.char for a in data.answers}) != len(data.answers):
         raise MonjinError("Each character may only be answered once.")
     if any(kana.script_of(a.char) is None for a in data.answers):
@@ -36,6 +30,7 @@ def check_kana(db: Session, data: KanaCheckIn) -> KanaCheckOut:
     for script in kana.TABLES:
         own = [r for r in results if kana.script_of(r.char) == script]
         if own:
-            db.add(Assessment(skill=script, correct=sum(r.correct for r in own), total=len(own)))
+            correct = sum(r.correct for r in own)
+            db.add(Assessment(user_id=user_id, skill=script, correct=correct, total=len(own)))
     db.commit()
     return KanaCheckOut(results=results)

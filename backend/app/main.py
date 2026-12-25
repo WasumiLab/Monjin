@@ -2,7 +2,7 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 from starlette.middleware.base import RequestResponseEndpoint
@@ -11,12 +11,10 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from app.core import migrations
 from app.core.config import settings
 from app.exceptions import MonjinError
-from app.routers import anki, profile, vocab
+from app.routers import admin, anki, auth, profile, vocab
+from app.routers.access import signed_in
 
 log = logging.getLogger("uvicorn.error")
-
-LOCAL_HOSTS = ["127.0.0.1", "localhost"]
-ALLOWED_ORIGINS = {f"http://{host}:{settings.frontend_port}" for host in LOCAL_HOSTS}
 
 
 @asynccontextmanager
@@ -26,24 +24,28 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-# No /docs or /redoc: those pages load scripts from other hosts.
-app = FastAPI(title="Monjin", lifespan=lifespan, docs_url=None, redoc_url=None)
+# No /docs or /redoc: those pages load scripts from other hosts. Without them, nobody needs the schema.
+app = FastAPI(title="Monjin", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.middleware("http")
 async def only_our_pages(request: Request, call_next: RequestResponseEndpoint) -> Response:
-    """There is no login, and any website open in the browser can send requests to this port.
-    Browsers say where a request comes from: Origin on every request that can change something,
-    Sec-Fetch-Site also on plain ones such as an image. Programs like curl send neither."""
+    """Any website open in the browser can send requests here, and the browser adds the login cookie when
+    that website runs on the same host, as another program on this computer does. Browsers say where a
+    request comes from: Origin on every request that can change something, Sec-Fetch-Site also on plain
+    ones such as an image. Programs like curl send neither."""
     origin = request.headers.get("origin")
     foreign = request.headers.get("sec-fetch-site") in {"cross-site", "same-site"}
-    if foreign or (origin is not None and origin not in ALLOWED_ORIGINS):
+    if foreign or (origin is not None and origin not in settings.origins):
         return JSONResponse({"detail": "Requests from this page are not allowed."}, status_code=403)
-    return await call_next(request)
+    response = await call_next(request)
+    # A browser would otherwise keep answers on its disk, also after signing out.
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 # Against DNS rebinding: a foreign name that resolves to 127.0.0.1 is refused.
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.hosts)
 
 
 @app.exception_handler(MonjinError)
@@ -77,5 +79,6 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-for module in (anki, vocab, profile):
-    app.include_router(module.router, prefix="/api")
+app.include_router(auth.open_router, prefix="/api")
+for module in (anki, vocab, profile, auth, admin):
+    app.include_router(module.router, prefix="/api", dependencies=[Depends(signed_in)])

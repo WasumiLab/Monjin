@@ -5,8 +5,8 @@ import pytest
 
 from app.anki import text
 from app.anki.client import CARD_KEYS, READ_ACTIONS, AnkiClient, _quote
+from app.daos import owner
 from app.exceptions import AnkiBusyError, AnkiError, AnkiUnavailableError
-from app.services import anki_service
 from tests.conftest import MAPPING
 from tests.fake_anki import FakeAnki, card
 
@@ -156,12 +156,58 @@ def test_the_wrong_word_field_never_wipes_the_vocabulary(mapped, anki):
     assert len(words(mapped)) == 4
 
 
-def test_decks_cant_change_during_a_sync(mapped):
-    with anki_service._no_other_sync():
+def test_only_one_change_of_the_words_at_a_time(mapped, new_session):
+    user_id = int(mapped.headers["x-monjin-account"])
+    with new_session() as another_process:
+        assert owner.lock_words(another_process, user_id)
         assert mapped.post("/api/anki/sync").status_code == 409
         assert mapped.put("/api/anki/mappings", json=MAPPING).status_code == 409
         assert mapped.delete("/api/anki/mappings/1").status_code == 409
     assert mapped.delete("/api/anki/mappings/1").status_code == 204
+
+
+def test_someone_elses_sync_stops_nobody(mapped, new_session):
+    with new_session() as db:
+        assert owner.lock_words(db, 999)
+        assert mapped.post("/api/anki/sync").status_code == 200
+
+
+def test_decks_changed_while_anki_is_read(mapped, anki, engine):
+    """Reading takes no lock and no database connection, so the setup can change under it."""
+    mapped.post("/api/anki/sync")
+    in_use = []
+    answer = anki.do_cardsInfo
+
+    def changes_the_setup(cards, **options):
+        in_use.append(engine.pool.checkedout())
+        mapped.put("/api/anki/mappings", json={**MAPPING, "word_field": "Reading"})
+        return answer(cards, **options)
+
+    anki.do_cardsInfo = changes_the_setup
+    res = mapped.post("/api/anki/sync")
+    assert res.status_code == 409 and "changed during the sync" in res.json()["detail"]
+    assert "食べる" in words(mapped)
+    assert in_use == [0]
+
+
+def test_an_older_sync_never_overwrites_a_newer_one(mapped, anki):
+    """The first one has read Anki, and the second one starts and finishes before the first one writes."""
+    answer = anki.do_cardsInfo
+    overtaken: list[Any] = []
+
+    def is_overtaken(cards, **options):
+        found = answer(cards, **options)
+        if not overtaken:
+            overtaken.append(True)
+            anki.cards.append(card(9, Expression="犬", Meaning="dog"))
+            overtaken.append(mapped.post("/api/anki/sync").status_code)
+        return found
+
+    anki.do_cardsInfo = is_overtaken
+    res = mapped.post("/api/anki/sync")
+    assert overtaken == [True, 200]
+    assert res.status_code == 409 and "Another sync" in res.json()["detail"]
+    assert "犬" in words(mapped)
 
 
 def test_one_very_long_word_doesnt_stop_the_sync(mapped, anki):

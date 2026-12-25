@@ -5,14 +5,15 @@
 [![Frontend](https://github.com/WasumiLab/Monjin/actions/workflows/frontend.yml/badge.svg?branch=main)](https://github.com/WasumiLab/Monjin/actions/workflows/frontend.yml)
 [![Security scan](https://github.com/WasumiLab/Monjin/actions/workflows/security-scan.yml/badge.svg?branch=main)](https://github.com/WasumiLab/Monjin/actions/workflows/security-scan.yml)
 
-Monjin (門人, "pupil") is a local website for learning to read and write Japanese with the words you already learn in Anki. It runs on your own computer, and your data stays there.
+Monjin (門人, "pupil") is a website for learning to read and write Japanese with the words you already learn in Anki. It runs on your own computer, and your data stays there.
 
 **Works today**
 - Reads your vocabulary and how well you know each word from Anki, through [AnkiConnect](https://ankiweb.net/shared/info/2055492159). It never writes to Anki.
 - A profile from a short questionnaire and a kana check.
+- Accounts by invitation. Nobody sees the words or results of anyone else.
 
 **Planned, in this order**
-1. Accounts, so that several people can use one server
+1. Everyone syncs with the Anki on their own computer. For now Monjin reads the one on the computer where it runs, and only an admin can use it.
 2. A grammar path from zero, with exercises that prefer the words you know
 3. Short texts at your level, with furigana and word lookup
 4. A Claude plugin for chatting in Japanese at your level
@@ -34,7 +35,7 @@ scripts/setup.sh
 scripts/dev.sh
 ```
 
-Then open http://127.0.0.1:8771. To look around without Anki, run `scripts/dev.sh --demo`. Ctrl+C stops Monjin. The database keeps running in Docker until you run `docker compose stop`.
+The first start prints a link that creates your account. It works once, and the account is an admin: it can invite others on the Account page. After that, Monjin is at http://127.0.0.1:8771. To look around without Anki, run `scripts/dev.sh --demo`, which starts without accounts each time. Ctrl+C stops Monjin. The database keeps running in Docker until you run `docker compose stop`.
 
 ## Connect Anki
 
@@ -49,7 +50,7 @@ Monjin has no keyboard of its own: your system has one. On a Mac, open System Se
 
 ## Your data
 
-Your data is in a PostgreSQL database that Docker keeps on this computer, outside the repository. `docker compose down --volumes` would delete it. Its backups are in `local/`, which git ignores. A check before every commit blocks personal data and secrets. It only knows your name or employer if you add them to `local/.sensitive-terms`. Monjin has no login and only answers requests from your own computer, so don't open its ports to a network.
+Your data is in a PostgreSQL database that Docker keeps on this computer, outside the repository. `docker compose down --volumes` would delete it. Its backups are in `local/`, which git ignores. A check before every commit blocks personal data and secrets. It only knows your name or employer if you add them to `local/.sensitive-terms`. Monjin only answers requests from your own computer. Don't open its ports to a network: without https, passwords would cross it unprotected.
 
 **Go back to a backup:** `scripts/dev.sh` keeps the most recent copies in `local/backups/`, one per day and one before each database update. Stop Monjin with Ctrl+C, leave Docker running and name the file:
 
@@ -58,6 +59,12 @@ Your data is in a PostgreSQL database that Docker keeps on this computer, outsid
 ```
 
 The database from before is kept under another name, which the command tells you.
+
+**Forgot your password?** An admin can create a link for a new one on the Account page. If no admin can sign in, create it in the terminal, while Monjin runs. With another port for the website, set the same `MONJIN_FRONTEND_PORT` as for `scripts/dev.sh`:
+
+```bash
+(cd backend && uv run python -m app.account_links <name>)
+```
 
 ## Licence
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { mayUseAnki } from '#lib/account.svelte.ts';
 	import { api, message } from '#lib/api.ts';
 	import Notice from '#lib/components/Notice.svelte';
 	import SyncButton from '#lib/components/SyncButton.svelte';
@@ -47,6 +48,7 @@
 			// Our own list first: it must show even when Anki takes its time.
 			mappings = await api.get<Mapping[]>('/anki/mappings');
 			adding = !mappings.length;
+			if (!mayUseAnki()) return;
 			status = await api.get<AnkiStatus>('/anki/status');
 			if (status.connected) decks = await api.get<string[]>('/anki/decks');
 		});
@@ -110,7 +112,11 @@
 
 <h1 class="text-2xl font-semibold tracking-tight">Anki</h1>
 
-{#if !status && busy}
+{#if !mayUseAnki()}
+	<p class="text-muted-foreground mt-2 max-w-2xl text-sm">
+		For now only an admin can connect Anki, because Monjin reads the one on the computer where it runs.
+	</p>
+{:else if !status && busy}
 	<p class="text-muted-foreground mt-2 text-sm">Looking for Anki…</p>
 {:else if status}
 	<p class="mt-2 flex items-center gap-2 text-sm">
@@ -161,7 +167,7 @@
 			{/each}
 		</ul>
 		<div class="mt-5 flex flex-wrap items-start gap-3">
-			<SyncButton bind:busy={syncing} />
+			{#if mayUseAnki()}<SyncButton bind:busy={syncing} />{/if}
 			{#if status?.connected && !adding}
 				<Button variant="outline" onclick={() => (adding = true)}>Add another deck</Button>
 			{/if}

@@ -47,7 +47,7 @@
 {:else if profile?.stated}
 	{@const stated = profile.stated}
 	<h1 class="text-2xl font-semibold tracking-tight">Your profile</h1>
-	<p class="text-muted-foreground mt-1 text-sm">Stored on this computer only. Updated {when(stated.updated_at)}.</p>
+	<p class="text-muted-foreground mt-1 text-sm">Other users can’t see it. Updated {when(stated.updated_at)}.</p>
 	<dl class="mt-6 divide-y border-y">
 		{#each QUESTIONS as q (q.key)}
 			{@const result = measured.get(q.key)}

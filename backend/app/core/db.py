@@ -27,8 +27,12 @@ class Base(DeclarativeBase):
 def make_engine(url: str) -> Engine:
     # pool_pre_ping: after a restart of the database, the first requests would otherwise get dead connections.
     # The time zone is the one PostgreSQL answers in. It stores the same moment in any case.
+    # hide_parameters: an error in the log would otherwise show the learner's words or a password hash.
     return create_engine(
-        url, pool_pre_ping=True, connect_args={"connect_timeout": 5, "options": "-c timezone=UTC"}
+        url,
+        pool_pre_ping=True,
+        hide_parameters=True,
+        connect_args={"connect_timeout": 5, "options": "-c timezone=UTC"},
     )
 
 
