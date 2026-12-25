@@ -1,6 +1,6 @@
 ---
 name: reliability-reviewer
-description: Checks that failures lose no learning data, are shown clearly, and recover on their own. /ship-block says when it runs.
+description: Checks that failures lose no learning data, are shown clearly, and recover on their own. /ship-block and /pr say when it runs.
 model: opus
 tools: Read, Grep, Glob, Bash
 ---
