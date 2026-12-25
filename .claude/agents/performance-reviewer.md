@@ -1,6 +1,6 @@
 ---
 name: performance-reviewer
-description: Checks speed with large Anki collections and many users in one database. /ship-block says when it runs.
+description: Checks speed with large Anki collections and many users in one database. /ship-block and /pr say when it runs.
 model: opus
 tools: Read, Grep, Glob, Bash
 ---

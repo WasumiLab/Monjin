@@ -18,7 +18,7 @@ local/          PERSONAL, gitignored: backups and everything else that must neve
 | Rule | Loads when | Covers |
 |---|---|---|
 | `privacy.md` | always | what never enters the repo |
-| `workflow.md` | always | approval, commits, compound docs, how to write |
+| `workflow.md` | always | how work is decided, committed and brought to `main`, how to write |
 | `docs.md` | any `.md` | where a fact belongs |
 | `backend.md` | backend files | layers, Anki, migrations, tests |
 | `frontend.md` | frontend files | theme, components, Japanese input, phone layout |
@@ -26,7 +26,7 @@ local/          PERSONAL, gitignored: backups and everything else that must neve
 | `ci.md` | `.github/` | GitHub workflows |
 
 ## Reviews
-`/ship-block` says which reviewer runs when.
+`/ship-block` says which reviewer runs before a commit, `/pr` which one runs over the whole branch.
 
 | Agent in `.claude/agents/` | Looks for |
 |---|---|
@@ -48,5 +48,5 @@ cd frontend && bunx shadcn-svelte@latest add <component>   # then: imports of #l
 ```
 - Checks: step 1 of `/ship-block`.
 - `uv` is in `~/.local/bin`, `bun` in `~/.bun/bin`, their versions in `.tool-versions`. A default port is repeated in every program that uses it: search for the number before changing one.
-- `.github/workflows/`: one per area of the repo, and a daily scan for known vulnerabilities. `/release` publishes a version.
+- `.github/workflows/`: one per area of the repo, and a daily scan for known vulnerabilities. `/pr` brings a branch to `main`, `/release` publishes a version.
 - `.claude/launch.json` only opens a running website. Start `scripts/dev.sh` with the shell first.

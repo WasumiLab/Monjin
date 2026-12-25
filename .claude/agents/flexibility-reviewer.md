@@ -1,6 +1,6 @@
 ---
 name: flexibility-reviewer
-description: Checks that a fresh clone works on another computer and with other people's decks, and that the way to phone use stays open. /ship-block says when it runs.
+description: Checks that a fresh clone works on another computer and with other people's decks, and that the way to phone use stays open. /pr says when it runs.
 model: opus
 tools: Read, Grep, Glob, Bash
 ---
