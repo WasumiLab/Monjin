@@ -14,7 +14,7 @@ You check whether it stays fast for a learner with a large collection, **10,000 
 - **A missing index** on a filter or sort that a page uses, and an index nothing uses.
 - **Work that grows with the number of users** where only one user's rows matter, and a database connection held while waiting for something else.
 - **Work that grows with the square** of the notes.
-- **Anki calls:** count the calls and batches, and check that `cardsInfo` still asks only for the fields it needs (`anki/client.py`).
+- **Anki calls:** count the calls and batches, and check that `cardsInfo` still asks only for the fields it needs (`frontend/src/lib/anki.ts`).
 - **Blocking work in an `async def`**, which stops every other request.
 - **The page:** long lists without paging, a request per keystroke, requests one after another that could run together, large packages loaded for one small use.
 
