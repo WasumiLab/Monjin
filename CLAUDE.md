@@ -31,9 +31,9 @@ local/          PERSONAL, gitignored: backups and everything else that must neve
 | Agent in `.claude/agents/` | Looks for |
 |---|---|
 | `functional-suitability-reviewer` | wrong results, missing cases, tests that guard nothing |
-| `security-reviewer` | other websites reaching the local server, injection, personal data in the repo |
+| `security-reviewer` | one user reaching another's data, the login, other websites, injection, personal data in the repo |
 | `reliability-reviewer` | lost learning data, silent failures, Anki closed |
-| `performance-reviewer` | slowness with a large collection |
+| `performance-reviewer` | slowness with large collections and many users |
 | `maintainability-reviewer` | broken layers, duplication, dead code |
 | `flexibility-reviewer` | a fresh clone on another computer, other people's decks, phone later |
 | `docs-ownership-reviewer` | the same fact in two places |

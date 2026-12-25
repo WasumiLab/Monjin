@@ -10,4 +10,5 @@ The repository is public. Whatever is pushed once must be treated as published f
 - **Tests, demos and docs use invented data** (`backend/tests/fake_anki.py`). Never copy a real card into a test. Anki decks can also be someone else's copyrighted work.
 - Look at the website with `scripts/dev.sh --demo` when a screenshot or example is needed.
 - Git hooks run `scripts/check_sensitive.py` on files, commit messages and the author. Never bypass it. If it is wrong, fix it and add a case to `scripts/test_check_sensitive.py`.
-- Both servers listen on `127.0.0.1`. There is no login, so opening them to a network needs one first.
+- **Other people's data is as personal as the learner's.** An admin sees names and dates of accounts, never what someone learns.
+- Both servers listen on `127.0.0.1`. Opening them to a network needs https first, or passwords cross it unprotected.
