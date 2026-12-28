@@ -3,10 +3,8 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field
 
-from app.content import Style
+from app.content import Part, Style, Tone
 from app.models.grammar import ANSWER_MAX
-
-PointState = Literal["new", "started", "done"]
 
 
 class PieceOut(BaseModel):
@@ -19,11 +17,27 @@ class PieceOut(BaseModel):
 Text = list[PieceOut]
 
 
+class PartOut(BaseModel):
+    """How far a part of a point is, and its mark."""
+
+    part: Part
+    # The mix opens after the others.
+    open: bool
+    started: bool
+    # In exercises.
+    done: int
+    total: int
+    # The hanamaru, from 0 for nothing to 3 for all of it.
+    growth: int
+    # How much of an earned one is overgrown, because the part got new exercises: 0 nothing, 1 some, 2 a lot.
+    moss: int
+
+
 class PointRow(BaseModel):
     id: str
     title: str
-    pattern: str
-    state: PointState
+    pattern: Text
+    parts: list[PartOut]
 
 
 class ExampleOut(BaseModel):
@@ -32,7 +46,44 @@ class ExampleOut(BaseModel):
     english: str
 
 
+class LineOut(BaseModel):
+    who: Literal["you", "staff", "friend"]
+    text: Text
+    english: str
+
+
+class BlockOut(BaseModel):
+    text: Text
+    gloss: str
+    role: Literal["topic", "particle", "noun", "verb", "voice", "dropped"]
+    note: Text | None
+
+
+class GroupOut(BaseModel):
+    label: str | None
+    blocks: list[BlockOut]
+
+
+class SentenceOut(BaseModel):
+    caption: Text | None
+    groups: list[GroupOut]
+
+
+class SceneOut(BaseModel):
+    title: str
+    picture: str | None
+    says: LineOut | None
+    sentences: list[SentenceOut]
+
+
+class ScenesOut(BaseModel):
+    polite: list[SceneOut]
+    plain: list[SceneOut]
+    tip: Text | None
+
+
 class PointOut(PointRow):
+    scenes: ScenesOut | None
     rule: list[Text]
     examples: list[ExampleOut]
     # For `since` of a lesson. The clock of the learner's device can be wrong.
@@ -52,12 +103,13 @@ class ExerciseOut(BaseModel):
     id: str
     kind: Literal["choose", "order", "type"]
     style: Style
+    tone: Tone | None
     english: str
     # With ＿ for the gap. Empty when the learner puts the whole sentence in order.
     sentence: Text
     # What to choose from, or the parts to put in order.
     options: list[Text]
-    using: str | None
+    using: Text | None
     note: str | None
     word: WordOut | None
     turn: int
@@ -67,6 +119,7 @@ class LessonOut(BaseModel):
     """The next exercise, none at the end, and how far the lesson is, in right answers."""
 
     exercise: ExerciseOut | None
+    part: PartOut
     done: int
     total: int
 

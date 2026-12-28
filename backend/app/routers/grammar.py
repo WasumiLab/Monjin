@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 from pydantic import AwareDatetime
 
+from app.content import Part
 from app.routers.access import Db, Route, User
 from app.schemas.grammar import AnswerIn, AnswerOut, LessonOut, PointOut, PointRow
 from app.services import grammar_service
@@ -18,10 +19,10 @@ def point(db: Db, user: User, point: str) -> PointOut:
     return grammar_service.point(db, user.id, point)
 
 
-@router.get("/{point}/lesson")
-def lesson(db: Db, user: User, point: str, since: AwareDatetime | None = None) -> LessonOut:
-    """`since` is when the learner began to practise a finished point again."""
-    return grammar_service.lesson(db, user.id, point, since)
+@router.get("/{point}/{part}/lesson")
+def lesson(db: Db, user: User, point: str, part: Part, since: AwareDatetime | None = None) -> LessonOut:
+    """`since` is when the learner began to practise a finished part again."""
+    return grammar_service.lesson(db, user.id, point, part, since)
 
 
 @router.post("/{point}/answers")

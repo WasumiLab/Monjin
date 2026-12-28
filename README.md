@@ -10,7 +10,7 @@ Monjin (門人, "pupil") is a website for learning to read and write Japanese wi
 **Works today**
 - Reads your vocabulary and how well you know each word from Anki, through [AnkiConnect](https://ankiweb.net/shared/info/2055492159). It never edits your cards. If you switch it on, it starts Anki's own sync with AnkiWeb first.
 - A profile from a short questionnaire and a kana check.
-- Grammar lessons from zero: a short rule, then exercises that prefer the words you know from Anki.
+- Grammar lessons from zero: a short explanation, then exercises that prefer the words you know from Anki. A finished part earns a hanamaru, the flower that teachers in Japan draw on good schoolwork.
 - Accounts by invitation. Everyone syncs with the Anki on their own computer, and nobody sees the words or results of anyone else.
 
 **Planned, in this order**

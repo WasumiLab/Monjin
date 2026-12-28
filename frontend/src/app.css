@@ -26,6 +26,15 @@
 	--state-learning: light-dark(oklch(0.76 0.06 250), oklch(0.5 0.06 260));
 	--state-young: light-dark(oklch(0.59 0.095 256), oklch(0.65 0.09 257));
 	--state-mature: light-dark(oklch(0.38 0.105 263), oklch(0.83 0.075 250));
+
+	/* The blocks of a sentence, by their role. */
+	--block-topic: light-dark(oklch(0.92 0.04 250), oklch(0.37 0.06 255));
+	--block-noun: light-dark(oklch(0.93 0.055 130), oklch(0.38 0.06 140));
+	--block-verb: light-dark(oklch(0.93 0.05 80), oklch(0.4 0.06 70));
+
+	/* The room behind the animals. */
+	--scene-wall: light-dark(oklch(0.96 0.008 230), oklch(0.36 0.03 255));
+	--scene-floor: light-dark(oklch(0.91 0.01 230), oklch(0.3 0.03 255));
 }
 
 @theme inline {
@@ -61,6 +70,11 @@
 	--color-state-learning: var(--state-learning);
 	--color-state-young: var(--state-young);
 	--color-state-mature: var(--state-mature);
+	--color-block-topic: var(--block-topic);
+	--color-block-noun: var(--block-noun);
+	--color-block-verb: var(--block-verb);
+	--color-scene-wall: var(--scene-wall);
+	--color-scene-floor: var(--scene-floor);
 }
 
 @layer base {

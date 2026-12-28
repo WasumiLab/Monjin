@@ -24,6 +24,11 @@ from app.core.config import REPO_ROOT
 FOLDER = REPO_ROOT / "content"
 GAP, SLOT = "＿", "〇"
 Style = Literal["polite", "plain"]
+# What is practised on its own.
+Part = Literal["polite", "plain", "mix"]
+# How a plain statement sounds, where that decides its ending.
+Tone = Literal["neutral", "firm", "new"]
+PARTS: tuple[Part, ...] = ("polite", "plain", "mix")
 
 _KANJI = r"[㐀-鿿豈-﫿々ヶ]"
 _READING = re.compile(rf"({_KANJI}+)\(([ぁ-ゖー]+)\)")
@@ -108,10 +113,17 @@ class Word(_Strict):
 class _Exercise(_Strict):
     id: str = Field(pattern=r"^[a-z-]{1,30}$")
     style: Style
+    # Belongs to the mix: the learner sees who they talk to, not which style is asked for.
+    mix: bool = False
+    tone: Tone | None = None
     english: str
     # The groups the word for 〇 may come from. Empty: the sentence always stays the same.
     words: list[str] = []
     why: Japanese
+
+    @property
+    def part(self) -> Part:
+        return "mix" if self.mix else self.style
 
     def right(self) -> list[str]:
         raise NotImplementedError
@@ -124,12 +136,17 @@ class _Exercise(_Strict):
         raise NotImplementedError
 
     def grade(self, answer: str, word: Word | None) -> Literal["right", "other_style", "wrong"]:
-        given = clean(answer)
-        if any(given in _spellings(fill(a, word)) for a in self.right()):
+        if _among(self.right(), answer, word):
             return "right"
-        if any(given in _spellings(fill(a, word)) for a in self.in_other_style()):
+        if _among(self.in_other_style(), answer, word):
             return "other_style"
         return "wrong"
+
+
+def _among(answers: list[str], given: str, word: Word | None) -> bool:
+    # A Japanese keyboard writes かばん as 鞄 when the learner lets it.
+    forms = [word.word, *word.also] if word else [SLOT]
+    return any(clean(given) in _spellings(a.replace(SLOT, form)) for a in answers for form in forms)
 
 
 class Choose(_Exercise):
@@ -151,7 +168,7 @@ class Choose(_Exercise):
         return list(self.other_style)
 
     def solved(self, word: Word | None) -> str:
-        return fill(self.sentence, word).replace(GAP, self.answer)
+        return fill(self.sentence.replace(GAP, self.answer), word)
 
 
 class Order(_Exercise):
@@ -169,7 +186,7 @@ class Order(_Exercise):
 class Type(_Exercise):
     kind: Literal["type"]
     sentence: Japanese
-    # A word the answer has to contain, where the English alone would allow other sentences too.
+    # What the answer has to contain, where the English alone would allow other sentences too. 〇 works here.
     using: Japanese | None = None
     # Follows `using` in the task: "Use ください, without a number."
     note: str | None = None
@@ -184,7 +201,7 @@ class Type(_Exercise):
         return list(self.other_style)
 
     def solved(self, word: Word | None) -> str:
-        return fill(self.sentence, word).replace(GAP, self.answer)
+        return fill(self.sentence.replace(GAP, self.answer), word)
 
 
 Exercise = Annotated[Choose | Order | Type, Field(discriminator="kind")]
@@ -206,18 +223,82 @@ class Example(_Strict):
     english: str
 
 
+class Line(_Strict):
+    who: Literal["you", "staff", "friend"]
+    text: Japanese
+    english: str
+
+
+class Block(_Strict):
+    text: Japanese
+    gloss: str
+    # Decides the colour. `dropped` is a word that is left out, `voice` the rising voice of a question.
+    role: Literal["topic", "particle", "noun", "verb", "voice", "dropped"]
+    # What this block does and why, in the scene where it is new. Goes on after the block: "は marks …".
+    note: Japanese | None = None
+
+
+class Group(_Strict):
+    """Blocks that belong together. The label names what they do as one."""
+
+    label: str | None = None
+    blocks: list[Block] = Field(min_length=1)
+
+
+class Sentence(_Strict):
+    caption: Japanese | None = None
+    groups: list[Group] = Field(min_length=1)
+
+
+class Scene(_Strict):
+    """One step of an explanation. It changes one thing about the sentence, to show what that does."""
+
+    title: str
+    # Drawn by frontend/src/lib/components/drawings/Scene.svelte.
+    picture: Literal["tell", "ask-water", "ask-box"] | None = None
+    says: Line | None = None
+    sentences: list[Sentence] = Field(min_length=1)
+
+    @property
+    def blocks(self) -> list[Block]:
+        return [b for s in self.sentences for g in s.groups for b in g.blocks]
+
+
+class Scenes(_Strict):
+    polite: list[Scene] = Field(min_length=1)
+    plain: list[Scene] = Field(min_length=1)
+    # Something worth knowing that belongs to none of the steps.
+    tip: Japanese | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> "Scenes":
+        for scenes, other in ((self.polite, "friend"), (self.plain, "staff")):
+            if any(s.says and s.says.who == other for s in scenes):
+                raise ValueError("polite is for staff, plain is for a friend")
+            pictures = [s.picture for s in scenes if s.picture]
+            if len(set(pictures)) != len(pictures):
+                raise ValueError("shows the same picture twice")
+            if any(s.says and not s.picture for s in scenes):
+                raise ValueError("a speech bubble needs a picture")
+        return self
+
+
 class _PointFile(_Strict):
     title: str
     pattern: Japanese
     references: list[Reference]
-    rule: list[Japanese] = Field(min_length=1)
-    examples: list[Example] = Field(min_length=1)
+    # A point explains itself with scenes, or with a rule and examples.
+    scenes: Scenes | None = None
+    rule: list[Japanese] = []
+    examples: list[Example] = []
     exercises: list[Exercise] = Field(min_length=1)
 
     @model_validator(mode="after")
     def _check(self) -> "_PointFile":
         if len({r.url.host for r in self.references}) < 2:
             raise ValueError("needs two references of different origin")
+        if (bool(self.rule), bool(self.examples)) != ((False, False) if self.scenes else (True, True)):
+            raise ValueError("needs either scenes, or a rule with examples")
         ids = [e.id for e in self.exercises]
         if len(set(ids)) != len(ids):
             raise ValueError("two exercises have the same id")
@@ -225,10 +306,19 @@ class _PointFile(_Strict):
             sentence = "".join(e.parts) if isinstance(e, Order) else e.sentence
             if sentence.count(GAP) != (0 if isinstance(e, Order) else 1):
                 raise ValueError(f"{e.id}: {GAP} belongs exactly once into a sentence with a gap")
-            if not (bool(e.words) == (SLOT in sentence) == (SLOT in e.english)):
+            changing = sentence if isinstance(e, Order) else sentence + e.answer
+            if not (bool(e.words) == (SLOT in changing) == (SLOT in e.english)):
                 raise ValueError(f"{e.id}: {SLOT} and the groups of words belong together")
             if isinstance(e, Type) and e.note and not e.using:
                 raise ValueError(f"{e.id}: a note needs `using` before it")
+            if e.tone and (e.mix or e.style != "plain"):
+                raise ValueError(
+                    f"{e.id}: only plain has a tone, and in the mix it would give the style away"
+                )
+            if e.mix and not e.in_other_style():
+                raise ValueError(
+                    f"{e.id}: the mix is about the style, so it needs an answer in the other one"
+                )
             wrong = [*e.in_other_style(), *(e.wrong if isinstance(e, Choose) else [])]
             if any(e.grade(w, None) == "right" for w in wrong):
                 raise ValueError(f"{e.id}: an answer is right and wrong at once")
@@ -237,6 +327,14 @@ class _PointFile(_Strict):
 
 class Point(_PointFile):
     id: str
+
+    @property
+    def parts(self) -> list[Part]:
+        used = {e.part for e in self.exercises}
+        return [p for p in PARTS if p in used]
+
+    def exercises_of(self, part: Part) -> list[Exercise]:
+        return [e for e in self.exercises if e.part == part]
 
 
 class Content(NamedTuple):
@@ -289,8 +387,24 @@ def load() -> Content:
 def _sentences(content: Content) -> Iterator[str]:
     for point in content.points.values():
         yield f"\n# {point.id}: {point.title}"
+        for style in ("polite", "plain") if point.scenes else ():
+            for scene in getattr(point.scenes, style):
+                yield f"\n## {style}, picture {scene.picture}: {scene.title}"
+                if scene.says:
+                    yield f"{scene.says.who}: {scene.says.text}  {scene.says.english}"
+                for s in scene.sentences:
+                    groups = (
+                        f"[{g.label or ''}] "
+                        + " | ".join(f"{b.text} = {b.gloss} ({b.role})" for b in g.blocks)
+                        for g in s.groups
+                    )
+                    yield f"{s.caption or '-'}: {' '.join(groups)}"
+                yield from (f"{b.text} {b.note}" for b in scene.blocks if b.note)
+        if point.scenes and point.scenes.tip:
+            yield f"\nGood to know: {point.scenes.tip}"
         for e in point.exercises:
-            yield f"\n## {e.id} ({e.kind}, {e.style})"
+            kinds = (e.kind, e.style, "mix" if e.mix else None, e.tone)
+            yield f"\n## {e.id} ({', '.join(k for k in kinds if k)})"
             yield f"right: {' | '.join(e.right())}   other style: {' | '.join(e.in_other_style()) or '-'}"
             if isinstance(e, Choose):
                 yield f"wrong: {' | '.join(e.wrong)}"

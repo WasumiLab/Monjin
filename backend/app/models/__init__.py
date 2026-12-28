@@ -2,7 +2,7 @@
 
 from app.models.account import Invitation, LoginSession, Owned, PasswordReset, UserAccount
 from app.models.anki import AnkiMapping, SyncRun, Vocab, VocabState
-from app.models.grammar import GrammarAnswer, GrammarCard
+from app.models.grammar import GrammarAnswer, GrammarCard, GrammarMark
 from app.models.profile import Assessment, Profile
 
 __all__ = [
@@ -10,6 +10,7 @@ __all__ = [
     "Assessment",
     "GrammarAnswer",
     "GrammarCard",
+    "GrammarMark",
     "Invitation",
     "LoginSession",
     "Owned",

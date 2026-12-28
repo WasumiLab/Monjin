@@ -3,14 +3,21 @@
 	import { api, ApiError, message } from '#lib/api.ts';
 	import Japanese from '#lib/components/Japanese.svelte';
 	import Notice from '#lib/components/Notice.svelte';
+	import Partner from '#lib/components/drawings/Partner.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { hasLatinLetters, isSubmitEnter } from '#lib/text.ts';
 	import type { Exercise, Graded, Piece } from '#lib/types.ts';
 
 	/** Shows one exercise. For the next one, create it anew with {#key}. */
-	let { point, exercise, onnext }: { point: string; exercise: Exercise; onnext: () => void } = $props();
+	let {
+		point,
+		mix,
+		exercise,
+		onnext
+	}: { point: string; mix: boolean; exercise: Exercise; onnext: () => void } = $props();
 
 	const TASK = { choose: 'Choose what fits.', order: 'Put the parts in order.', type: 'Type what is missing.' };
+	const TONE = { neutral: 'Neutral', firm: 'Firm', new: 'Mark as new information' };
 	const GAP = '＿';
 
 	let typed = $state('');
@@ -74,12 +81,15 @@
 	}
 </script>
 
+{#if mix}<div class="mb-4"><Partner style={exercise.style} /></div>{/if}
 <p class="text-muted-foreground flex flex-wrap items-center gap-2 text-sm">
-	<span class="border-input text-foreground rounded-sm border px-1.5 py-0.5 text-xs font-medium">
-		{exercise.style === 'polite' ? 'Polite' : 'Plain'}
-	</span>
+	{#if !mix}
+		<span class="border-input text-foreground rounded-sm border px-1.5 py-0.5 text-xs font-medium">
+			{exercise.style === 'polite' ? 'Polite' : 'Plain'}{exercise.tone ? ` · ${TONE[exercise.tone]}` : ''}
+		</span>
+	{/if}
 	{TASK[exercise.kind]}
-	{#if exercise.using}<span>Use <span lang="ja" class="text-foreground">{exercise.using}</span>{exercise.note ? `, ${exercise.note}` : ''}.</span>{/if}
+	{#if exercise.using}<span>Use <span class="text-foreground"><Japanese text={exercise.using} /></span>{exercise.note ? `, ${exercise.note}` : ''}.</span>{/if}
 </p>
 
 <h1 class="mt-4 text-xl font-medium">{exercise.english}</h1>
@@ -105,7 +115,9 @@
 				autocapitalize="off"
 				spellcheck="false"
 				class="font-ja border-input focus-visible:border-ring mx-1 w-40 border-b-2 bg-transparent px-1 leading-10 outline-none"
-			/>{:else}<span class="border-input mx-1 inline-block h-8 w-16 border-b-2 align-baseline"></span>{/if}<Japanese
+			/>{:else}<span
+				class={['border-input mx-1 inline-block h-8 border-b-2 align-baseline', plain(exercise.sentence) === GAP ? 'w-56' : 'w-16']}
+			></span>{/if}<Japanese
 			text={sides.after}
 		/>
 	{:else}
@@ -160,7 +172,8 @@
 		<div class={['mt-6 border-l-2 py-1 pl-3', graded.result === 'right' ? 'border-good' : 'border-seal']}>
 			<p class={['font-medium', graded.result === 'right' ? 'text-good' : 'text-seal']}>
 				{#if graded.result === 'right'}Right{:else if graded.result === 'wrong'}Not quite{:else if exercise.style === 'polite'}Right
-					meaning, but plain. This asks for polite.{:else}Right meaning, but polite. This asks for plain.{/if}
+					meaning, but plain. {mix ? 'With the staff, be polite.' : 'This asks for polite.'}{:else}Right meaning, but
+					polite. {mix ? 'With a friend, plain sounds better.' : 'This asks for plain.'}{/if}
 			</p>
 			{#if graded.result !== 'right'}
 				<p class="mt-1 text-sm">You answered <span lang="ja" class="font-ja text-base">{given}</span></p>

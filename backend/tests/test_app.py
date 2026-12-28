@@ -172,6 +172,37 @@ def test_rows_without_an_owner_stop_the_update(filled_at):
     assert query(db, "SELECT word FROM vocab") == [("水",)]
 
 
+def test_a_point_that_was_finished_before_marks_existed_has_one(filled_at):
+    db = filled_at("bcf1cb9ff161")
+    query(
+        db,
+        "INSERT INTO user_account (id, name, password_hash, is_admin, created_at)"
+        " VALUES (2, 'kenji', '', false, now())",
+    )
+    learning, review, relearning = 1, 2, 3
+    for user, exercise, state in [
+        (1, "janai/choose-not", review),
+        (1, "janai/topic", relearning),  # finished once, then forgotten
+        (1, "janai/not-order", review),
+        (1, "janai/write-not", review),
+        (1, "doko/topic", review),
+        (2, "janai/choose-not", review),
+        (2, "janai/topic", review),
+        (2, "janai/not-order", review),
+        (2, "janai/write-not", learning),
+    ]:
+        query(
+            db,
+            "INSERT INTO grammar_card (user_id, exercise, state, stability, difficulty, due, last_review,"
+            f" answers) VALUES ({user}, '{exercise}', {state}, 1, 5, now(), '2026-12-26 10:00+00', 2)",
+        )
+    command.upgrade(migrations.alembic_config(settings.url_of(db)), "5c1e7a90d2f4")
+    marks = query(db, "SELECT user_id, part, exercises, earned_at::date::text FROM grammar_mark")
+    ids = ["choose-not", "topic", "not-order", "write-not"]
+    assert marks == [(1, "janai/polite", ids, "2026-12-26")]
+    assert query(db, "SELECT count(*) FROM grammar_card") == [(9,)]
+
+
 def test_the_start_says_why_it_stops(filled_at, tmp_path, monkeypatch):
     db = filled_at("233cfe3d9cbb", owned=False)
     monkeypatch.setattr(settings, "db_name", db)

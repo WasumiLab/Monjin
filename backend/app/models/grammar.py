@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Index, String
+from sqlalchemy import ARRAY, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -28,6 +28,19 @@ class GrammarCard(Owned, Base):
     last_review: Mapped[datetime]
     # How often it was answered. The page sends it back, so that one answer never counts twice.
     answers: Mapped[int]
+
+
+class GrammarMark(Owned, Base):
+    """The hanamaru for a finished part of a point."""
+
+    __tablename__ = "grammar_mark"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id", ondelete="CASCADE"), primary_key=True)
+    # "<point>/<part>", with a part as in app/content.py.
+    part: Mapped[str] = mapped_column(String(EXERCISE_MAX), primary_key=True)
+    # What was finished for it. Exercises of the part that are missing here came later.
+    exercises: Mapped[list[str]] = mapped_column(ARRAY(String(EXERCISE_MAX)))
+    earned_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
 class GrammarAnswer(Owned, Base):

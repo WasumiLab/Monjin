@@ -27,6 +27,7 @@ from app.models import (
     Assessment,
     GrammarAnswer,
     GrammarCard,
+    GrammarMark,
     LoginSession,
     Owned,
     PasswordReset,
@@ -85,7 +86,7 @@ CASES = [
     Case("GET", "/api/vocab/stats", new_here=True),
     Case("GET", "/api/grammar"),
     Case("GET", "/api/grammar/{point}"),
-    Case("GET", "/api/grammar/{point}/lesson"),
+    Case("GET", "/api/grammar/{point}/{part}/lesson"),
     Case(
         "POST",
         "/api/grammar/{point}/answers",
@@ -160,6 +161,9 @@ def fill(db, user_id: int, mark: str) -> None:
         wrong = {"word": "傘" if exercise == "desu/topic" else "本", "answer": "を", "correct": False}
         right = {"word": "水", "answer": "は", "correct": True}
         db.add(GrammarAnswer(user_id=user_id, exercise=exercise, **(wrong if mark == "secret" else right)))
+    # Different marks, so that the point looks different to each of them.
+    for part in ("desu/polite", "desu/plain") if mark == "secret" else ("janai/polite",):
+        db.add(GrammarMark(user_id=user_id, part=part, exercises=["topic"]))
     db.add(Profile(user_id=user_id, **{**PROFILE, "minutes_per_day": 60 if mark == "secret" else 10}))
     db.add(Assessment(user_id=user_id, skill="hiragana", correct=1, total=9 if mark == "secret" else 2))
     db.add(SyncRun(user_id=user_id, added=0, updated=0, removed=0, skipped=0, total=len(mark)))
@@ -218,7 +222,7 @@ def check(browser, new_session, monkeypatch):
                     their_row = getattr(db.scalars(owned_by_other).first(), "id", 4711)
                 body = case.json(db, other_id if case.theirs else my_id) if callable(case.json) else case.json
             before = rows_of(new_session, other_id)
-            url = case.route.format(mapping_id=their_row, user_id=my_id, point="desu")
+            url = case.route.format(mapping_id=their_row, user_id=my_id, point="desu", part="polite")
             with monkeypatch.context() as patch:
                 patch.setattr(owner, "owned_by", filter_)
                 res = me.request(case.method, url, json=body, params=case.params)
@@ -305,7 +309,7 @@ def test_no_answer_waits_with_a_database_connection(check, engine, monkeypatch):
 
 def ask(client, method, route):
     return client.request(
-        method, route.format(mapping_id=1, invitation_id=1, user_id=1, point="desu"), json={}
+        method, route.format(mapping_id=1, invitation_id=1, user_id=1, point="desu", part="polite"), json={}
     )
 
 

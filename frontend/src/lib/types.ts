@@ -157,14 +157,50 @@ export interface Piece {
 	reading: string | null;
 }
 
+export type Style = 'polite' | 'plain';
+
+export interface Part {
+	part: Style | 'mix';
+	open: boolean;
+	started: boolean;
+	done: number;
+	total: number;
+	growth: number;
+	moss: number;
+}
+
 export interface PointRow {
 	id: string;
 	title: string;
-	pattern: string;
-	state: 'new' | 'started' | 'done';
+	pattern: Piece[];
+	parts: Part[];
+}
+
+export interface Block {
+	text: Piece[];
+	gloss: string;
+	role: 'topic' | 'particle' | 'noun' | 'verb' | 'voice' | 'dropped';
+	note: Piece[] | null;
+}
+
+export interface Sentence {
+	caption: Piece[] | null;
+	groups: { label: string | null; blocks: Block[] }[];
+}
+
+export interface Scene {
+	title: string;
+	picture: 'tell' | 'ask-water' | 'ask-box' | null;
+	says: { who: 'you' | 'staff' | 'friend'; text: Piece[]; english: string } | null;
+	sentences: Sentence[];
+}
+
+export interface Scenes extends Record<Style, Scene[]> {
+	tip: Piece[] | null;
 }
 
 export interface Point extends PointRow {
+	scenes: Scenes | null;
 	rule: Piece[][];
 	examples: { polite: Piece[]; plain: Piece[] | null; english: string }[];
 	now: string;
@@ -173,11 +209,12 @@ export interface Point extends PointRow {
 export interface Exercise {
 	id: string;
 	kind: 'choose' | 'order' | 'type';
-	style: 'polite' | 'plain';
+	style: Style;
+	tone: 'neutral' | 'firm' | 'new' | null;
 	english: string;
 	sentence: Piece[];
 	options: Piece[][];
-	using: string | null;
+	using: Piece[] | null;
 	note: string | null;
 	word: { id: string; reading: string; meaning: string; known: boolean } | null;
 	turn: number;
@@ -185,6 +222,7 @@ export interface Exercise {
 
 export interface Lesson {
 	exercise: Exercise | null;
+	part: Part;
 	/** In right answers: a new exercise needs more than one. */
 	done: number;
 	total: number;

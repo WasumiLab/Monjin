@@ -1,30 +1,149 @@
-title: Say and ask what something is
-pattern: 〜は〜です
+title: What’s this?
+pattern: これは何(なん)ですか
 references:
   - { name: "Tofugu: です", url: "https://www.tofugu.com/japanese-grammar/desu/" }
   - { name: "Tofugu: か", url: "https://www.tofugu.com/japanese-grammar/particle-ka/" }
   - { name: "Tofugu: これ, それ, あれ", url: "https://www.tofugu.com/japanese-grammar/kore-sore-are-dore/" }
-  - { name: "Tae Kim: Introduction", url: "https://guidetojapanese.org/learn/grammar" }
+  - { name: "Tofugu: question words", url: "https://www.tofugu.com/japanese-grammar/question-words/" }
+  - { name: "Tofugu: だ", url: "https://www.tofugu.com/japanese-grammar/da" }
+  - { name: "Tofugu: だ and です in real life", url: "https://www.tofugu.com/japanese/da-vs-desu-in-real-life/" }
+  - { name: "Tofugu: よ", url: "https://www.tofugu.com/japanese-grammar/particle-yo/" }
+  - { name: "Tae Kim: The question marker", url: "https://guidetojapanese.org/learn/grammar/question" }
+  - { name: "Coto Academy: Omitting particles", url: "https://cotoacademy.com/omitting-particles-japanese-can-skip-wa-o-ga-e-japanese/" }
   - { name: "Tae Kim: The topic particle は", url: "https://guidetojapanese.org/learn/grammar/particlesintro" }
   - { name: "Tae Kim: Polite form", url: "https://guidetojapanese.org/learn/grammar/polite" }
-rule:
-  - これは水(みず)です means “This is water”. は marks what you are talking about, here これ, “this”. As this marker, は is read わ.
-  - What you say about it comes next, and です ends the sentence politely.
-  - Put か at the end to ask これは水(みず)ですか, “Is this water?”. The order of the words stays the same.
-  - これ is something near you, それ something near the person you talk to, and あれ something away from you both.
-  - Japanese has no words for “a” and “the”.
-  - Friends leave です out, or use だ, which sounds firmer. To ask, they say これは水(みず)？ with a rising voice. だ doesn’t go into such a question.
-examples:
-  - polite: これは水(みず)です。
-    plain: これは水(みず)だ。
-    english: This is water.
-  - polite: これは水(みず)ですか。
-    plain: これは水(みず)？
-    english: Is this water?
-  - polite: それは本(ほん)です。
-    plain: それは本(ほん)だ。
-    english: That is a book.
+  - { name: "Tae Kim: Verbs", url: "https://guidetojapanese.org/learn/grammar/verbs" }
+  - { name: "Preply: Japanese articles", url: "https://preply.com/en/blog/japanese-articles/" }
+scenes:
+  polite:
+    - title: Say what something is
+      picture: tell
+      says: { who: staff, text: これはお茶(ちゃ)です, english: "This is tea." }
+      sentences:
+        - caption: First you name what you’re talking about. Then you say something about it.
+          groups:
+            - label: what you’re talking about
+              blocks:
+                - { text: これ, gloss: this, role: topic }
+                - text: は
+                  gloss: "“wa”"
+                  role: particle
+                  note: "marks the topic. Here, the topic is これ. In most words, は is read “ha”. As a particle, it is read “wa”."
+            - label: what you say about it
+              blocks:
+                - { text: お茶(ちゃ), gloss: tea, role: noun }
+                - text: です
+                  gloss: is
+                  role: verb
+                  note: "makes the sentence polite. In Japanese, the verb comes at the end."
+    - title: Turn it into a question
+      picture: ask-water
+      says: { who: you, text: これは水(みず)ですか, english: "Is this water?" }
+      sentences:
+        - groups:
+            - blocks:
+                - { text: これ, gloss: this, role: topic }
+                - { text: は, gloss: "“wa”", role: particle }
+                - { text: 水(みず), gloss: water, role: noun }
+                - { text: です, gloss: is, role: verb }
+                - text: か
+                  gloss: question
+                  role: particle
+                  note: turns the sentence into a question. Add it at the end. The word order stays the same.
+    - title: Ask what it is
+      picture: ask-box
+      says: { who: you, text: これは何(なん)ですか, english: "What is this?" }
+      sentences:
+        - groups:
+            - blocks:
+                - { text: これ, gloss: this, role: topic }
+                - { text: は, gloss: "“wa”", role: particle }
+                - text: 何(なん)
+                  gloss: what
+                  role: noun
+                  note: "goes where the answer would go. In English, the question word comes first. In Japanese, nothing moves."
+                - { text: です, gloss: is, role: verb }
+                - { text: か, gloss: question, role: particle }
+  plain:
+    - title: Say what something is
+      picture: tell
+      says: { who: friend, text: これ、お茶(ちゃ)だよ, english: "This is tea." }
+      sentences:
+        - caption: "With a friend, you build the sentence the same way. Only the small words change."
+          groups:
+            - label: what you’re talking about
+              blocks:
+                - { text: これ, gloss: this, role: topic }
+                - text: は
+                  gloss: left out
+                  role: dropped
+                  note: "is often left out with friends, when the topic is clear."
+            - label: what you say about it
+              blocks:
+                - { text: お茶(ちゃ), gloss: tea, role: noun }
+                - text: だ
+                  gloss: is
+                  role: verb
+                  note: is plain. You use it with friends and family.
+                - text: よ
+                  gloss: telling
+                  role: particle
+                  note: marks new information, something your friend may not know yet.
+    - title: Choose the ending
+      sentences:
+        - caption: Without an ending, the sentence sounds neutral.
+          groups:
+            - blocks:
+                - { text: これ, gloss: this, role: topic }
+                - { text: お茶(ちゃ), gloss: tea, role: noun }
+        - caption: With だ, it sounds firm.
+          groups:
+            - blocks:
+                - { text: これ, gloss: this, role: topic }
+                - { text: お茶(ちゃ), gloss: tea, role: noun }
+                - { text: だ, gloss: is, role: verb }
+        - caption: With だよ, you mark it as new information for your friend.
+          groups:
+            - blocks:
+                - { text: これ, gloss: this, role: topic }
+                - { text: お茶(ちゃ), gloss: tea, role: noun }
+                - { text: だ, gloss: is, role: verb }
+                - { text: よ, gloss: telling, role: particle }
+    - title: Turn it into a question
+      picture: ask-water
+      says: { who: you, text: これ、水(みず)？, english: "Is this water?" }
+      sentences:
+        - groups:
+            - blocks:
+                - { text: これ, gloss: this, role: topic }
+                - { text: 水(みず), gloss: water, role: noun }
+                - text: ？
+                  gloss: voice goes up
+                  role: voice
+                  note: "Let your voice go up at the end. You don’t need か, and you leave out だ and よ."
+    - title: Ask what it is
+      picture: ask-box
+      says: { who: you, text: これ、何(なに)？, english: "What’s this?" }
+      sentences:
+        - groups:
+            - blocks:
+                - { text: これ, gloss: this, role: topic }
+                - text: 何(なに)
+                  gloss: what
+                  role: noun
+                  note: "goes where the answer would go. In English, the question word comes first. In Japanese, nothing moves."
+                - { text: ？, gloss: voice goes up, role: voice }
+  tip: Japanese has no words for “a” and “the”.
 exercises:
+  # ── Polite ──
+  - id: what
+    kind: choose
+    style: polite
+    english: What is this?
+    sentence: これは＿ですか。
+    answer: 何(なん)
+    wrong: [お茶(ちゃ), それ]
+    why: 何(なん) asks “what”. It goes where the answer would go.
   - id: topic
     kind: choose
     style: polite
@@ -41,7 +160,7 @@ exercises:
     words: [thing, food, drink]
     sentence: それは〇＿。
     answer: です
-    other_style: [だ]
+    other_style: [だよ]
     wrong: [ですか]
     why: です ends a polite statement. With か it would be a question.
   - id: question-order
@@ -51,6 +170,15 @@ exercises:
     words: [thing, food, drink]
     parts: [これは, 〇, です, か]
     why: The order is the same as in a statement. Only か is added at the end.
+  - id: write-what
+    kind: type
+    style: polite
+    english: What is this?
+    sentence: これは＿。
+    answer: 何(なん)ですか
+    also: [何(なん)でしょうか, 何(なん)でしょう]
+    other_style: [何(なに), 何(なん)だ, 何(なん)なの]
+    why: 何(なん) asks “what”, and ですか makes it a polite question. Before です, it is read なん.
   - id: write-statement
     kind: type
     style: polite
@@ -58,7 +186,8 @@ exercises:
     words: [thing, food, drink]
     sentence: これは〇＿。
     answer: です
-    other_style: [だ]
+    also: [ですよ]
+    other_style: [だ, だよ]
     why: です ends a polite statement.
   - id: write-question
     kind: type
@@ -71,3 +200,173 @@ exercises:
     also: [でしょうか]
     other_style: [か]
     why: A polite question is the statement with か at the end. Without です, か sounds blunt.
+
+  # ── Plain ──
+  - id: friend-what
+    kind: choose
+    style: plain
+    english: What’s this?
+    sentence: これ、＿？
+    answer: 何(なに)
+    other_style: [何(なん)ですか]
+    wrong: [お茶(ちゃ)]
+    why: With a friend, 何(なに) and a rising voice are enough.
+  - id: friend-statement
+    kind: choose
+    style: plain
+    tone: new
+    english: This is a 〇.
+    words: [thing, food, drink]
+    sentence: これ、＿。
+    answer: 〇だよ
+    other_style: [〇です]
+    wrong: [〇だ, 〇]
+    why: Without an ending, it sounds neutral. だ sounds firm. だよ marks new information.
+  - id: friend-neutral
+    kind: choose
+    style: plain
+    tone: neutral
+    english: That’s a 〇.
+    words: [thing, food, drink]
+    sentence: それ、＿。
+    answer: 〇
+    other_style: [〇です]
+    wrong: [〇だ, 〇だよ]
+    why: Without an ending, it sounds neutral. だ sounds firm. だよ marks new information.
+  - id: friend-question
+    kind: choose
+    style: plain
+    english: Is that a 〇?
+    words: [thing, food, drink]
+    sentence: それ、＿？
+    answer: 〇
+    other_style: [〇ですか]
+    wrong: [〇だか]
+    why: With a friend, the word and a rising voice are enough. だ never stands before か here.
+  - id: friend-order
+    kind: order
+    style: plain
+    english: That’s a 〇.
+    words: [thing, food, drink]
+    parts: [それ、, 〇, だよ]
+    also: [[〇, だよ, それ、]]
+    why: The order is the same as in the polite sentence. は is often left out.
+  - id: write-friend-what
+    kind: type
+    style: plain
+    english: What’s that?
+    sentence: それ、＿？
+    answer: 何(なに)
+    also: [何(なん)だ, 何(なん)なの]
+    other_style: [何(なん)ですか, 何(なん)でしょうか, 何(なん)でしょう]
+    why: 何(なに) asks “what”. On its own at the end, it is read なに.
+  - id: write-friend-firm
+    kind: type
+    style: plain
+    tone: firm
+    english: That’s a 〇.
+    words: [thing, food, drink]
+    sentence: それ、〇＿。
+    answer: だ
+    other_style: [です, ですよ]
+    why: Without an ending, it sounds neutral. だ sounds firm. だよ marks new information.
+  # よ without だ is correct too, but the lesson teaches three endings only: none, だ and だよ.
+  - id: write-friend-statement
+    kind: type
+    style: plain
+    tone: new
+    english: This is a 〇.
+    words: [thing, food, drink]
+    sentence: これ、〇＿。
+    answer: だよ
+    other_style: [です, ですよ]
+    why: Without an ending, it sounds neutral. だ sounds firm. だよ marks new information.
+
+  # ── Mix ──
+  - id: mix-what-staff
+    kind: choose
+    style: polite
+    mix: true
+    english: What is this?
+    sentence: ＿
+    answer: これは何(なん)ですか
+    other_style: [これ、何(なに)？]
+    wrong: [これはお茶(ちゃ)ですか]
+    why: Staff are strangers, so the question ends in ですか.
+  - id: mix-what-friend
+    kind: choose
+    style: plain
+    mix: true
+    english: What is this?
+    sentence: ＿
+    answer: これ、何(なに)？
+    other_style: [これは何(なん)ですか]
+    wrong: [これ、お茶(ちゃ)？]
+    why: With a friend, 何(なに) and a rising voice are enough.
+  - id: mix-question-staff
+    kind: choose
+    style: polite
+    mix: true
+    english: Is that a 〇?
+    words: [thing, food, drink]
+    sentence: ＿
+    answer: それは〇ですか
+    other_style: [それ、〇？]
+    wrong: [それは〇です]
+    why: Staff are strangers, so the question ends in ですか.
+  - id: mix-statement-friend
+    kind: choose
+    style: plain
+    mix: true
+    english: This is a 〇.
+    words: [thing, food, drink]
+    sentence: ＿
+    answer: これ、〇だよ
+    other_style: [これは〇です]
+    wrong: [これ、〇？]
+    why: だよ ends a statement when you tell a friend something.
+  - id: mix-write-what-friend
+    kind: type
+    style: plain
+    mix: true
+    english: What is this?
+    sentence: これは＿
+    answer: 何(なに)
+    also: [何(なん)だ, 何(なん)なの]
+    other_style: [何(なん)ですか, 何(なん)でしょうか, 何(なん)でしょう]
+    why: With a friend, 何(なに) and a rising voice are enough. You can say は or leave it out.
+  - id: mix-write-statement-staff
+    kind: type
+    style: polite
+    mix: true
+    english: That is a 〇.
+    words: [thing, food, drink]
+    sentence: それは＿
+    using: 〇
+    answer: 〇です
+    also: [〇ですよ]
+    other_style: [〇, 〇だ, 〇だよ]
+    why: Staff are strangers, so the sentence ends in です.
+  - id: mix-write-what-staff
+    kind: type
+    style: polite
+    mix: true
+    english: What is this?
+    sentence: これは＿
+    answer: 何(なん)ですか
+    also: [何(なん)でしょうか, 何(なん)でしょう]
+    other_style: [何(なに), 何(なん)だ, 何(なん)なの]
+    why: Staff are strangers, so the question ends in ですか.
+  # よ without だ is correct too, but the lesson teaches three endings only: none, だ and だよ.
+  - id: mix-write-statement-friend
+    kind: type
+    style: plain
+    mix: true
+    english: That is a 〇.
+    words: [thing, food, drink]
+    sentence: それは＿
+    using: 〇
+    answer: 〇だよ
+    also: [〇, 〇だ]
+    other_style: [〇です, 〇ですよ]
+    why: With a friend, you can end the sentence with だよ, with だ, or without an ending.

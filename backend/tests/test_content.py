@@ -3,6 +3,7 @@
 import shutil
 
 import pytest
+import yaml
 
 from app import content
 from app.content import FOLDER, Choose, Word, clean, fill, kana, pieces, written
@@ -54,12 +55,21 @@ def test_every_answer_that_is_listed_is_graded_like_that(point, exercise):
             for spelled in (written, kana):
                 assert exercise.grade(spelled(fill(right, word)), word) == "right"
         for other in exercise.in_other_style():
-            assert exercise.grade(written(other), word) == "other_style"
+            assert exercise.grade(written(fill(other, word)), word) == "other_style"
         if isinstance(exercise, Choose):
-            assert {exercise.grade(written(w), word) for w in exercise.wrong} == {"wrong"}
+            assert {exercise.grade(written(fill(w, word)), word) for w in exercise.wrong} == {"wrong"}
         assert content.GAP not in exercise.solved(word) and content.SLOT not in exercise.solved(word)
     assert len(f"{point.id}/{exercise.id}") <= EXERCISE_MAX
     assert all(len(written(fill(r, w))) <= ANSWER_MAX for r in exercise.right() for w in words)
+
+
+def test_a_word_can_be_typed_in_every_way_it_is_written():
+    exercise = next(e for e in LOADED.points["desu"].exercises if e.id == "mix-write-statement-staff")
+    for word in LOADED.words_for(exercise):
+        for form in (written(word.word), kana(word.word), *word.also):
+            assert exercise.grade(f"{form}です", word) == "right"
+            assert exercise.grade(f"{form}だ", word) == "other_style"
+    assert exercise.grade("水です", LOADED.words["本"]) == "wrong"
 
 
 def test_words_fit_into_the_database():
@@ -85,14 +95,27 @@ def test_an_empty_file_is_named(folder):
 @pytest.mark.parametrize(
     ("file", "old", "new", "message"),
     [
-        ("grammar/desu.yaml", "本(ほん)です。", "本です。", "本 has no reading"),
+        ("grammar/janai.yaml", "本(ほん)じゃないです。", "本じゃないです。", "本 has no reading"),
         ("grammar/desu.yaml", "これ＿〇です。", "これ〇です。", "exactly once"),
         ("grammar/desu.yaml", "wrong: [を, か]", "wrong: [を, は]", "right and wrong"),
         ("grammar/desu.yaml", "id: statement", "id: topic", "same id"),
         ("grammar/desu.yaml", "words: [thing, food, drink]", "words: [animal]", "no words for"),
+        ("grammar/desu.yaml", "who: staff", "who: friend", "polite is for staff"),
+        ("grammar/desu.yaml", "    other_style: [これ、何(なに)？]\n", "", "the mix is about the style"),
+        (
+            "grammar/desu.yaml",
+            "scenes:",
+            "rule: [これ]\nexamples: [{polite: これ, english: x}]\nscenes:",
+            "either",
+        ),
+        ("grammar/desu.yaml", "scenes:", "rule: [これ]\nscenes:", "either"),
+        ("grammar/desu.yaml", "picture: ask-box", "picture: ask-water", "same picture twice"),
+        ("grammar/desu.yaml", "      picture: ask-box\n", "", "needs a picture"),
+        ("grammar/desu.yaml", "id: mix-what-friend\n", "id: mix-what-friend\n    tone: firm\n", "only plain"),
+        ("grammar/desu.yaml", "id: what\n", "id: what\n    tone: firm\n", "only plain has a tone"),
         ("grammar/desu.yaml", "why:", "wy:", "desu.yaml"),
         ("grammar/janai.yaml", "guidetojapanese.org", "www.tofugu.com", "different origin"),
-        ("grammar/desu.yaml", "title: Say", "title: Say: ", "desu.yaml"),
+        ("grammar/desu.yaml", "title: What", "title: What: ", "desu.yaml"),
         ("grammar/kudasai.yaml", "    using: ください\n", "", "a note needs"),
         ("order.yaml", "- doko", "- dokko", "doko"),
         ("words.yaml", "word: ペン,", "word: ノート,", "twice"),
@@ -104,4 +127,13 @@ def test_mistakes_in_the_files_are_named(folder, file, old, new, message):
     assert old in text
     path.write_text(text.replace(old, new), encoding="utf-8")
     with pytest.raises(ValueError, match=message):
+        content.read(folder)
+
+
+def test_a_point_without_any_explanation_is_named(folder):
+    path = folder / "grammar/janai.yaml"
+    point = yaml.safe_load(path.read_text(encoding="utf-8"))
+    del point["rule"], point["examples"]
+    path.write_text(yaml.safe_dump(point, allow_unicode=True), encoding="utf-8")
+    with pytest.raises(ValueError, match="needs either scenes"):
         content.read(folder)

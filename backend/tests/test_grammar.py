@@ -5,13 +5,15 @@ from sqlalchemy import select
 
 from app import content
 from app.core.time import utcnow
-from app.models import AnkiMapping, GrammarAnswer, GrammarCard, Vocab
+from app.models import AnkiMapping, GrammarAnswer, GrammarCard, GrammarMark, Vocab
 from app.services import grammar_service
 from tests.conftest import MAPPING
 from tests.test_profile import PROFILE
 
-LESSON = "/api/grammar/desu/lesson"
-EXERCISES = {e.id: e for e in content.load().points["desu"].exercises}
+LESSON = "/api/grammar/desu/polite/lesson"
+DESU = content.load().points["desu"]
+EXERCISES = {e.id: e for e in DESU.exercises_of("polite")}
+PARTS = [(p.id, part) for p in content.load().points.values() for part in p.parts]
 KNOWN_ENOUGH = [("本", None), ("水", None), ("魚", None), ("お茶", None), ("車", None)]
 
 
@@ -54,30 +56,46 @@ def answer(client, shown, right=True, point="desu", **changes):
     return client.post(f"/api/grammar/{point}/answers", json=body)
 
 
-def go_through(client, clock, params=None, times=2):
-    """Answers everything right until the lesson ends, each exercise so many `times`. Returns the exercises in
+def go_through(client, clock, params=None, times=2, part="polite"):
+    """Answers everything right until the part ends, each exercise so many `times`. Returns the exercises in
     the order they came."""
     seen = []
-    while (lesson := client.get(LESSON, params=params).json())["exercise"]:
+    url = f"/api/grammar/desu/{part}/lesson"
+    while (lesson := client.get(url, params=params).json())["exercise"]:
         seen.append(lesson["exercise"]["id"])
         assert len(seen) < 50, "the lesson never ends"
         assert answer(client, lesson["exercise"]).json()["result"] == "right"
         clock.now += timedelta(seconds=10)
-    assert lesson["done"] == lesson["total"] == times * len(EXERCISES)
+    assert lesson["done"] == lesson["total"] == times * len(DESU.exercises_of(part))
     return seen
 
 
-def states(client):
-    return {p["id"]: p["state"] for p in client.get("/api/grammar").json()}
+def with_word(client):
+    """Answers until an exercise comes that has a changing word."""
+    while not (shown := client.get(LESSON).json()["exercise"])["word"]:
+        answer(client, shown)
+    return shown
+
+
+def part_of(client, part="polite", point="desu"):
+    points = {p["id"]: p for p in client.get("/api/grammar").json()}
+    [found] = [p for p in points[point]["parts"] if p["part"] == part]
+    assert found in client.get(f"/api/grammar/{point}").json()["parts"]
+    return found
+
+
+def finished(client, part="polite", point="desu"):
+    found = part_of(client, part, point)
+    return found["growth"] == 3 and not found["moss"]
 
 
 def test_a_lesson_asks_everything_twice(client, clock):
-    assert set(states(client).values()) == {"new"}
+    assert not part_of(client)["started"]
     answer(client, client.get(LESSON).json()["exercise"])
     assert client.get(LESSON).json()["done"] == 1
     seen = go_through(client, clock)
     assert seen == [*EXERCISES, *EXERCISES][1:]
-    assert states(client)["desu"] == "done" and states(client)["janai"] == "new"
+    assert finished(client) and not part_of(client, point="janai")["started"]
 
 
 def test_a_mistake_comes_back_with_the_same_sentence(client, clock):
@@ -91,7 +109,7 @@ def test_a_mistake_comes_back_with_the_same_sentence(client, clock):
     again = client.get(LESSON).json()["exercise"]
     assert (again["id"], again["word"], again["turn"]) == (first["id"], first["word"], 1)
     answer(client, again)
-    assert states(client)["desu"] == "started"
+    assert part_of(client)["started"] and not finished(client)
 
 
 def test_a_mistake_is_not_forgotten_over_many_other_exercises(client, clock, monkeypatch):
@@ -107,13 +125,14 @@ def test_a_mistake_is_not_forgotten_over_many_other_exercises(client, clock, mon
 
 
 @pytest.mark.parametrize("known", [[], KNOWN_ENOUGH], ids=["few words", "as many words as exercises"])
-@pytest.mark.parametrize("point", content.load().points)
-def test_an_exercise_changes_its_word_every_time(client, clock, cards, point, known):
+@pytest.mark.parametrize(("point", "part"), PARTS)
+def test_an_exercise_changes_its_word_every_time(client, clock, cards, monkeypatch, point, part, known):
+    monkeypatch.setattr(grammar_service, "_stop_if_closed", lambda *_: None)
     cards(*((word, reading, "mature") for word, reading in known))
     words: dict[str, list[str]] = {}
     since = None
     for _ in range(3):  # the lesson, then practising it again
-        while shown := client.get(f"/api/grammar/{point}/lesson", params=since).json()["exercise"]:
+        while shown := client.get(f"/api/grammar/{point}/{part}/lesson", params=since).json()["exercise"]:
             if shown["word"]:
                 words.setdefault(shown["id"], []).append(shown["word"]["id"])
             answer(client, shown, point=point)
@@ -141,7 +160,7 @@ def test_the_words_the_learner_knows_come_first(client, clock, cards):
     )
     words = []
     for _ in range(5):
-        shown = client.get(LESSON).json()["exercise"]
+        shown = with_word(client)
         words.append((shown["word"]["id"], shown["word"]["known"]))
         answer(client, shown)
         clock.now += timedelta(seconds=1)
@@ -155,7 +174,7 @@ def test_the_words_the_learner_knows_come_first(client, clock, cards):
 )
 def test_a_card_with_another_reading_is_another_word(client, cards, reading, known):
     cards(("本", reading, "mature"))
-    assert client.get(LESSON).json()["exercise"]["word"] == {
+    assert with_word(client)["word"] == {
         "id": "本",
         "reading": "ほん",
         "meaning": "book",
@@ -212,7 +231,7 @@ def test_forgetting_later_does_not_undo_a_finished_point(client, clock):
     clock.now += timedelta(days=30)
     shown = client.get(LESSON, params={"since": clock.now.isoformat()}).json()["exercise"]
     answer(client, shown, right=False)
-    assert states(client)["desu"] == "done"
+    assert finished(client)
     assert client.get(LESSON).json()["exercise"]["id"] == shown["id"]
 
 
@@ -220,17 +239,65 @@ def test_forgetting_later_does_not_undo_a_finished_point(client, clock):
 def test_readings_as_the_learner_wants_them(client, cards, furigana, shown):
     cards(("水", "みず", "mature"))
     client.put("/api/profile", json={**PROFILE, "furigana": furigana})
-    example = client.get("/api/grammar/desu").json()["examples"][0]
-    assert {p["text"]: p["reading"] for p in example["polite"]}["水"] == shown
-    other = client.get("/api/grammar/desu").json()["examples"][2]
-    assert {p["text"]: p["reading"] for p in other["polite"]}["本"] == (None if furigana == "off" else "ほん")
+    known, unknown = client.get("/api/grammar/janai").json()["examples"][:2]
+    assert {p["text"]: p["reading"] for p in known["polite"]}["水"] == shown
+    assert {p["text"]: p["reading"] for p in unknown["polite"]}["本"] == (
+        None if furigana == "off" else "ほん"
+    )
+
+
+@pytest.mark.parametrize(("furigana", "shown"), [("all", "ちゃ"), ("unknown", None), ("off", None)])
+def test_readings_in_the_pictures(client, cards, furigana, shown):
+    cards(("お茶", "おちゃ", "mature"))
+    client.put("/api/profile", json={**PROFILE, "furigana": furigana})
+    scene = client.get("/api/grammar/desu").json()["scenes"]["polite"][0]
+    for text in (scene["says"]["text"], scene["sentences"][0]["groups"][1]["blocks"][0]["text"]):
+        assert {p["text"]: p["reading"] for p in text}["茶"] == shown
+
+
+def test_every_text_of_the_explanation_is_looked_up(monkeypatch):
+    """A word that stands nowhere else, or its reading would never disappear."""
+
+    def scene(bubble, caption, text, note):
+        return {
+            "title": "x",
+            "picture": "tell",
+            "says": {"who": "you", "text": bubble, "english": "x"},
+            "sentences": [
+                {
+                    "caption": caption,
+                    "groups": [{"blocks": [{"text": text, "gloss": "x", "role": "noun", "note": note}]}],
+                }
+            ],
+        }
+
+    scenes = content.Scenes.model_validate(
+        {
+            "polite": [scene("犬(いぬ)", "猫(ねこ)", "鳥(とり)", "馬(うま)")],
+            "plain": [scene("牛(うし)", "虫(むし)", "花(はな)", "森(もり)")],
+            "tip": "空(そら)",
+        }
+    )
+    changed = content.load()._replace(points={"desu": DESU.model_copy(update={"scenes": scenes})})
+    monkeypatch.setattr(grammar_service, "load", lambda: changed)
+    assert set("犬猫鳥馬牛虫花森空") <= set(grammar_service._words_in_texts.__wrapped__())
+
+
+@pytest.mark.parametrize(("furigana", "shown"), [("all", True), ("unknown", True), ("off", False)])
+def test_a_word_with_two_readings_keeps_them(client, cards, furigana, shown):
+    cards(("何", "なに", "mature"))
+    client.put("/api/profile", json={**PROFILE, "furigana": furigana})
+    scenes = client.get("/api/grammar/desu").json()["scenes"]
+    for style, reading in (("polite", "なん"), ("plain", "なに")):
+        read = {p["text"]: p["reading"] for p in scenes[style][-1]["says"]["text"]}
+        assert read["何"] == (reading if shown else None)
 
 
 @pytest.mark.parametrize(("card", "shown"), [("みず", "みず"), ("お水", None), ("水", None)])
 def test_a_card_in_kana_does_not_teach_the_kanji(client, cards, card, shown):
     cards((card, None, "mature"))
     client.put("/api/profile", json=PROFILE)
-    exercise = client.get(LESSON).json()["exercise"]
+    exercise = with_word(client)
     assert exercise["word"]["id"] == "水" and exercise["word"]["known"]
     assert {p["text"]: p["reading"] for p in exercise["sentence"]}["水"] == shown
 
@@ -253,5 +320,99 @@ def test_answers_that_make_no_sense(client, clock, changes, status):
 
 def test_a_point_that_does_not_exist(client):
     assert client.get("/api/grammar/nothing").status_code == 404
-    assert client.get("/api/grammar/nothing/lesson").status_code == 404
+    assert client.get("/api/grammar/nothing/polite/lesson").status_code == 404
+    assert client.get("/api/grammar/janai/mix/lesson").status_code == 404
+    assert client.get("/api/grammar/desu/nothing/lesson").status_code == 422
     assert client.get(LESSON, params={"since": "2026-01-01T00:00:00"}).status_code == 422
+
+
+def test_the_mark_grows_with_every_kind_of_exercise(client, clock):
+    assert part_of(client)["growth"] == 0
+    grown = []
+    while (lesson := client.get(LESSON).json())["exercise"]:
+        grown.append(lesson["part"]["growth"])
+        answer(client, lesson["exercise"])
+        clock.now += timedelta(seconds=10)
+    grown.append(lesson["part"]["growth"])
+    assert sorted(grown) == grown and set(grown) == {0, 1, 2, 3}
+    # The first kind is complete before the others are.
+    assert grown.index(1) == len(EXERCISES) + sum(e.kind == "choose" for e in EXERCISES.values())
+
+
+@pytest.mark.parametrize("order", [("polite", "plain"), ("plain", "polite")])
+def test_the_mix_opens_after_both_styles(client, clock, order):
+    mix = {"id": "mix-what-staff", "word": None, "turn": 0}
+
+    def closed():
+        lesson = client.get("/api/grammar/desu/mix/lesson").status_code
+        assert part_of(client, "mix")["open"] == (lesson == 200)
+        return lesson == 400
+
+    assert closed() and answer(client, mix).status_code == 400
+    go_through(client, clock, part=order[0])
+    assert closed() and answer(client, mix).status_code == 400
+    go_through(client, clock, part=order[1])
+    assert not closed()
+    go_through(client, clock, part="mix")
+    assert finished(client, "mix")
+
+
+@pytest.fixture
+def add_later(monkeypatch):
+    """Exercises that come into the material after a part was finished."""
+
+    def add(part, *names):
+        first = DESU.exercises_of(part)[0]
+        new = [first.model_copy(update={"id": name}) for name in names]
+        point = DESU.model_copy(update={"exercises": [*content.load().points["desu"].exercises, *new]})
+        changed = content.load()._replace(points={**content.load().points, "desu": point})
+        monkeypatch.setattr(grammar_service, "load", lambda: changed)
+        monkeypatch.setattr(content, "load", lambda: changed)
+
+    return add
+
+
+def test_an_earned_mark_stays_and_is_overgrown_by_new_exercises(client, clock, new_session, add_later):
+    go_through(client, clock)
+    go_through(client, clock, part="plain")
+    with new_session() as db:
+        before = {m.part: m.earned_at for m in db.scalars(select(GrammarMark))}
+    assert set(before) == {"desu/polite", "desu/plain"}
+
+    add_later("polite", "later-a", "later-b")
+    moss = [part_of(client)["moss"]]
+    assert part_of(client)["growth"] == 3 and part_of(client, "mix")["open"]
+    while shown := client.get(LESSON).json()["exercise"]:
+        assert shown["id"].startswith("later")
+        answer(client, shown)
+        clock.now += timedelta(seconds=10)
+        moss.append(part_of(client)["moss"])
+    assert moss == [2, 2, 2, 1, 0]
+
+    # Exercises that come even later are new again, compared with all that was done by then.
+    add_later("polite", "later-c")
+    assert part_of(client)["moss"] == 2
+    with new_session() as db:
+        assert {m.part: m.earned_at for m in db.scalars(select(GrammarMark))} == before
+
+
+@pytest.mark.parametrize("ending", ["", "だ", "だよ"])
+def test_every_plain_ending_can_be_typed_in_the_mix(client, clock, monkeypatch, ending):
+    monkeypatch.setattr(grammar_service, "_stop_if_closed", lambda *_: None)
+    shown = None
+    while not shown or shown["id"] != "mix-write-statement-friend":
+        if shown:
+            answer(client, shown)
+        shown = client.get("/api/grammar/desu/mix/lesson").json()["exercise"]
+    # The task names the word: the exercise is about the ending, not about remembering it.
+    word = content.load().words[shown["word"]["id"]]
+    assert [(p["text"], p["reading"]) for p in shown["using"]] == content.pieces(word.word)
+    assert answer(client, shown, answer=word.id + ending).json()["result"] == "right"
+
+
+@pytest.mark.parametrize(
+    ("given", "result"), [("だよ", "right"), ("よ", "wrong"), ("だ", "wrong"), ("です", "other_style")]
+)
+def test_only_the_ending_that_fits_the_tone_is_right(client, clock, given, result):
+    shown = {"id": "write-friend-statement", "word": {"id": "水"}, "turn": 0}
+    assert answer(client, shown, answer=given).json()["result"] == result

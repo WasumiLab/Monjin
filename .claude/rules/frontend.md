@@ -10,7 +10,8 @@ paths: "frontend/**"
 - **Nothing personal goes into localStorage**, and signing in or out loads the page anew.
 - **Don't loosen the Content Security Policy** (`vite.config.ts`) for a library.
 - Imports of our own files name the extension (`#lib/api.ts`).
-- **Colours are the tokens in `app.css`**, each with a light and a dark value. No literal Tailwind colours. Vermilion (`seal`) is for the logo, mistakes and what needs attention.
+- **Colours are the tokens in `app.css`**, each with a light and a dark value. No literal Tailwind colours. Vermilion (`seal`) is for the logo, mistakes, what needs attention, and the hanamaru: teachers draw it in red.
+- **Drawings are our own SVG components** in `lib/components/drawings/`, and carry their own colours. Animals and things look the same in light and dark, only the room behind them changes.
 - **Japanese text** gets `lang="ja"`, and `font-ja` where it is the subject. Without `lang`, some systems draw Chinese forms of a character.
 - **Enter in a text field goes through `isSubmitEnter`** (`lib/text.ts`).
 - **Every page works at 375 px and with touch.** Touch targets grow through `pointer-coarse:`. Check both widths before calling a page done.
