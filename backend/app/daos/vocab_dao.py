@@ -26,6 +26,17 @@ def page(
     return list(items), total
 
 
+def studied(db: Session, user_id: int, spellings: set[str]) -> list[Vocab]:
+    """Which of these words the learner has begun to learn in Anki."""
+    return list(
+        db.scalars(
+            select(Vocab).where(
+                owner.owned_by(Vocab, user_id), Vocab.word.in_(spellings), Vocab.state != VocabState.NEW
+            )
+        )
+    )
+
+
 def counts(db: Session, user_id: int) -> dict[VocabState, int]:
     rows = db.execute(
         select(Vocab.state, func.count()).where(owner.owned_by(Vocab, user_id)).group_by(Vocab.state)

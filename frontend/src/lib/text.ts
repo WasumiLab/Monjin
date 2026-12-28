@@ -30,3 +30,16 @@ function clock(date: Date): string {
 export function count(n: number, one: string): string {
 	return `${n.toLocaleString('en')} ${n === 1 ? one : `${one}s`}`;
 }
+
+/** Splits a text into Japanese and other parts, so that only the Japanese ones are marked as such. */
+export function byScript(text: string): { text: string; japanese: boolean }[] {
+	return text
+		.split(/([\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]+)/)
+		.map((part, i) => ({ text: part, japanese: i % 2 === 1 }))
+		.filter((part) => part.text);
+}
+
+/** True for "desu" and for what a Japanese keyboard leaves of it, "ｄ": nothing that could be an answer. */
+export function hasLatinLetters(text: string): boolean {
+	return /[a-z]/i.test(text.normalize('NFKC'));
+}

@@ -7,6 +7,7 @@ on:
       - 'backend/**'
       - 'scripts/*.py'
       - 'compose.yaml'
+      - 'content/**'
       - 'frontend/src/lib/types.ts' # a backend test reads it
       - '.tool-versions'
       - '.github/workflows/backend.yml'

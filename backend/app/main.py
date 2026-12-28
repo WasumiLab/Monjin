@@ -8,10 +8,11 @@ from sqlalchemy.exc import OperationalError
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app import content
 from app.core import migrations
 from app.core.config import settings
 from app.exceptions import MonjinError
-from app.routers import admin, anki, auth, profile, vocab
+from app.routers import admin, anki, auth, grammar, profile, vocab
 from app.routers.access import signed_in
 
 log = logging.getLogger("uvicorn.error")
@@ -21,6 +22,7 @@ log = logging.getLogger("uvicorn.error")
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if not migrations.is_current():
         raise RuntimeError("The database is missing or outdated. Start Monjin with scripts/dev.sh.")
+    content.load()  # a mistake in it shows at the start, not in someone's lesson
     yield
 
 
@@ -80,5 +82,5 @@ def health() -> dict[str, str]:
 
 
 app.include_router(auth.open_router, prefix="/api")
-for module in (anki, vocab, profile, auth, admin):
+for module in (anki, vocab, grammar, profile, auth, admin):
     app.include_router(module.router, prefix="/api", dependencies=[Depends(signed_in)])

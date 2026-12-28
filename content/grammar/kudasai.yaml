@@ -1,0 +1,79 @@
+title: Ask for something
+pattern: 〜をください
+references:
+  - { name: "Tofugu: ください", url: "https://www.tofugu.com/japanese-grammar/kudasai/" }
+  - { name: "Coto Academy: ください and お願いします", url: "https://cotoacademy.com/ください-kudasai-and-おねがいします-onegaishimasu/" }
+  - { name: "Tokyo University of Foreign Studies: Nをください", url: "https://www.coelang.tufs.ac.jp/modules/ja/gmod/contents/explanation/054.html" }
+rule:
+  - Name the thing, then say をください. 水(みず)をください is “Water, please”. It works in shops and restaurants.
+  - を marks the thing you want. It is read お.
+  - If you don’t know the word, point at the thing and say これをください, “This one, please”.
+  - In speech, を is often left out. You can also say お願(ねが)いします instead of ください, which sounds a little softer and more polite.
+  - Friends say ちょうだい instead of ください. It is too casual for a shop.
+examples:
+  - polite: 水(みず)をください。
+    english: Water, please.
+  - polite: すみません、これをください。
+    english: Excuse me, this one, please.
+exercises:
+  - id: want
+    kind: choose
+    style: polite
+    english: A 〇, please.
+    words: [food, drink]
+    sentence: 〇＿ください。
+    answer: を
+    wrong: [か, です]
+    why: を marks the thing you want.
+  - id: please
+    kind: choose
+    style: polite
+    english: Excuse me, a 〇, please.
+    words: [food, drink]
+    sentence: すみません、〇を＿。
+    answer: ください
+    wrong: [です, どこですか]
+    why: ください asks for the thing before を.
+  - id: want-order
+    kind: order
+    style: polite
+    english: Excuse me, a 〇, please.
+    words: [food, drink]
+    parts: [すみません、, 〇, を, ください]
+    why: The thing comes first, then をください.
+  - id: write-please
+    kind: type
+    style: polite
+    english: A 〇, please.
+    words: [food, drink]
+    sentence: 〇＿。
+    using: ください
+    note: without a number
+    answer: をください
+    also:
+      - を下(くだ)さい
+      - をお願(ねが)いします
+      - ください
+      - 下(くだ)さい
+      - お願(ねが)いします
+      # Right for "An apple, please" all the same. Which other counter fits depends on the word.
+      - を一(ひと)つください
+      - 一(ひと)つください
+      - を1つください
+      - 1つください
+      - を一(ひと)つ下(くだ)さい
+      - 一(ひと)つ下(くだ)さい
+      - を1つ下(くだ)さい
+      - 1つ下(くだ)さい
+      - を一(ひと)つお願(ねが)いします
+      - 一(ひと)つお願(ねが)いします
+      - を1つお願(ねが)いします
+      - 1つお願(ねが)いします
+    why: を marks the thing you want, and ください asks for it.
+  - id: write-this-one
+    kind: type
+    style: polite
+    english: This one, please.
+    sentence: これ＿ください。
+    answer: を
+    why: を marks the thing you want, also after これ.

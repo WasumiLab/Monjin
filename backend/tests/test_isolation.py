@@ -20,9 +20,20 @@ from sqlalchemy import select, text, true
 
 from app.core.db import Base
 from app.core.time import utcnow
-from app.daos import account_dao, owner, profile_dao, vocab_dao
+from app.daos import account_dao, grammar_dao, owner, profile_dao, vocab_dao
 from app.main import app
-from app.models import AnkiMapping, Assessment, LoginSession, Owned, PasswordReset, Profile, SyncRun, Vocab
+from app.models import (
+    AnkiMapping,
+    Assessment,
+    GrammarAnswer,
+    GrammarCard,
+    LoginSession,
+    Owned,
+    PasswordReset,
+    Profile,
+    SyncRun,
+    Vocab,
+)
 from app.routers.access import Route
 from tests.conftest import MAPPING, PASSWORD
 from tests.test_profile import PROFILE
@@ -72,6 +83,14 @@ CASES = [
     Case("GET", "/api/vocab", params={"q": "secret"}),
     Case("GET", "/api/vocab/stats"),
     Case("GET", "/api/vocab/stats", new_here=True),
+    Case("GET", "/api/grammar"),
+    Case("GET", "/api/grammar/{point}"),
+    Case("GET", "/api/grammar/{point}/lesson"),
+    Case(
+        "POST",
+        "/api/grammar/{point}/answers",
+        json={"exercise": "topic", "word": "水", "answer": "は", "turn": 1},
+    ),
     Case("GET", "/api/profile"),
     Case("GET", "/api/profile", new_here=True),
     Case("PUT", "/api/profile", json=PROFILE),
@@ -124,6 +143,23 @@ def fill(db, user_id: int, mark: str) -> None:
         db.add(
             Vocab(user_id=user_id, mapping_id=deck.id, anki_note_id=note, word=mark, meaning=mark, **values)
         )
+    # One word both could know, and an exercise both have answered.
+    values |= {"state": "mature", "word": "本" if mark == "secret" else "水", "meaning": mark}
+    db.add(Vocab(user_id=user_id, mapping_id=deck.id, anki_note_id=3, **values))
+    learned = {
+        "state": 1,
+        "step": 1,
+        "stability": 1,
+        "difficulty": 5,
+        "due": utcnow(),
+        "last_review": utcnow(),
+    }
+    for exercise in ("desu/topic", "janai/topic") if mark == "secret" else ("desu/topic",):
+        answers = 5 if mark == "secret" else 1
+        db.add(GrammarCard(user_id=user_id, exercise=exercise, answers=answers, **learned))
+        wrong = {"word": "傘" if exercise == "desu/topic" else "本", "answer": "を", "correct": False}
+        right = {"word": "水", "answer": "は", "correct": True}
+        db.add(GrammarAnswer(user_id=user_id, exercise=exercise, **(wrong if mark == "secret" else right)))
     db.add(Profile(user_id=user_id, **{**PROFILE, "minutes_per_day": 60 if mark == "secret" else 10}))
     db.add(Assessment(user_id=user_id, skill="hiragana", correct=1, total=9 if mark == "secret" else 2))
     db.add(SyncRun(user_id=user_id, added=0, updated=0, removed=0, skipped=0, total=len(mark)))
@@ -142,7 +178,7 @@ def rows_of(new_session, user_id: int) -> dict[str, list[tuple]]:
 
 
 # They differ from run to run, with one user as well as with two.
-CHANGING = {"id", "finished_at", "updated_at", "taken_at", "expires_at", "url"}
+CHANGING = {"id", "finished_at", "updated_at", "taken_at", "expires_at", "url", "now"}
 
 
 def comparable(value: Any) -> Any:
@@ -182,7 +218,7 @@ def check(browser, new_session, monkeypatch):
                     their_row = getattr(db.scalars(owned_by_other).first(), "id", 4711)
                 body = case.json(db, other_id if case.theirs else my_id) if callable(case.json) else case.json
             before = rows_of(new_session, other_id)
-            url = case.route.format(mapping_id=their_row, user_id=my_id)
+            url = case.route.format(mapping_id=their_row, user_id=my_id, point="desu")
             with monkeypatch.context() as patch:
                 patch.setattr(owner, "owned_by", filter_)
                 res = me.request(case.method, url, json=body, params=case.params)
@@ -209,7 +245,7 @@ def test_every_case_notices_a_missing_filter(check, case):
 # Every dao function that filters by owner. Found by reading them, so a new one is covered too.
 FILTERED = [
     function
-    for dao in (account_dao, profile_dao, vocab_dao)
+    for dao in (account_dao, grammar_dao, profile_dao, vocab_dao)
     for function in vars(dao).values()
     if inspect.isfunction(function)
     and function.__module__ == dao.__name__
@@ -268,7 +304,9 @@ def test_no_answer_waits_with_a_database_connection(check, engine, monkeypatch):
 
 
 def ask(client, method, route):
-    return client.request(method, route.format(mapping_id=1, invitation_id=1, user_id=1), json={})
+    return client.request(
+        method, route.format(mapping_id=1, invitation_id=1, user_id=1, point="desu"), json={}
+    )
 
 
 @pytest.mark.parametrize(("method", "route"), [r for r in ROUTES if r not in OPEN])

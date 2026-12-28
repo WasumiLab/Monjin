@@ -1,0 +1,70 @@
+title: Ask where something is
+pattern: 〜はどこですか
+references:
+  - { name: "Tofugu: ここ, そこ, あそこ, どこ", url: "https://www.tofugu.com/japanese-grammar/koko-soko-asoko-doko/" }
+  - { name: "Tae Kim: The question marker", url: "https://guidetojapanese.org/learn/grammar/question" }
+  - { name: "Tenyomi: Asking casual questions without か", url: "https://tenyomi.com/en/grammar/G059" }
+rule:
+  - どこ means “where”. Name the place, then ask with はどこですか. 駅(えき)はどこですか is “Where is the station?”.
+  - どこ stands where the answer will stand. 駅(えき)はどこですか gets the answer 駅(えき)はあそこです, “The station is over there”.
+  - ここ is “here”. そこ is “there”, near the person you talk to. あそこ is “over there”, away from you both.
+  - Start with すみません, “excuse me”, when you ask a stranger.
+  - Friends just ask 駅(えき)はどこ？
+examples:
+  - polite: 駅(えき)はどこですか。
+    plain: 駅(えき)はどこ？
+    english: Where is the station?
+  - polite: トイレはあそこです。
+    plain: トイレはあそこだ。
+    english: The toilet is over there.
+  - polite: 銀行(ぎんこう)はここじゃないです。
+    plain: 銀行(ぎんこう)はここじゃない。
+    english: The bank is not here.
+exercises:
+  - id: topic
+    kind: choose
+    style: polite
+    english: Where is the 〇?
+    words: [place]
+    sentence: 〇＿どこですか。
+    answer: は
+    wrong: [を, か]
+    why: は marks what you are talking about, here the place you are looking for.
+  - id: where
+    kind: choose
+    style: polite
+    english: Where is the 〇?
+    words: [place]
+    sentence: 〇は＿ですか。
+    answer: どこ
+    wrong: [ここ, これ]
+    why: どこ asks “where”. With ここ, you would ask “Is it here?”.
+  - id: where-order
+    kind: order
+    style: polite
+    english: Excuse me, where is the 〇?
+    words: [place]
+    parts: [すみません、, 〇, は, どこ, ですか]
+    why: The place comes first, then the question.
+  - id: write-where
+    kind: type
+    style: polite
+    english: Where is the 〇?
+    words: [place]
+    sentence: 〇は＿。
+    using: どこ
+    answer: どこですか
+    also: [どこにありますか, どこでしょうか]
+    other_style: [どこ, どこだ, どこなの, どこにある, どこにあるの]
+    why: どこですか asks politely where something is.
+  - id: write-there
+    kind: type
+    style: polite
+    english: The 〇 is over there.
+    words: [place]
+    sentence: 〇は＿。
+    using: あそこ
+    answer: あそこです
+    also: [あそこにあります]
+    other_style: [あそこ, あそこだ, あそこにある]
+    why: あそこ is “over there”, and です ends the sentence politely.

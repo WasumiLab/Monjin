@@ -1,0 +1,64 @@
+title: Say whose it is, and “too”
+pattern: 〜の〜、〜も
+references:
+  - { name: "Tofugu: の between nouns", url: "https://www.tofugu.com/japanese-grammar/particle-no-noun-modifier/" }
+  - { name: "Tofugu: も", url: "https://www.tofugu.com/japanese-grammar/particle-mo/" }
+  - { name: "Tae Kim: Noun-related particles", url: "https://guidetojapanese.org/learn/grammar/nounparticles" }
+  - { name: "Tae Kim: Introduction to particles", url: "https://guidetojapanese.org/learn/grammar/particlesintro" }
+rule:
+  - の joins two nouns, and the owner comes first. 私(わたし)の本(ほん) is “my book”, 田中(たなか)さんの本(ほん) is “Tanaka’s book”.
+  - も means “too” and takes the place of は. それは本(ほん)です is “That is a book”, それも本(ほん)です is “That is a book too”.
+  - も belongs to the word before it. With それも, the thing you point at is one more of the same kind.
+  - さん after a name is polite. Never use it for yourself.
+examples:
+  - polite: これは私(わたし)の本(ほん)です。
+    plain: これは私(わたし)の本(ほん)だ。
+    english: This is my book.
+  - polite: それも私(わたし)の本(ほん)です。
+    plain: それも私(わたし)の本(ほん)だ。
+    english: That is my book too.
+  - polite: これは田中(たなか)さんの傘(かさ)ですか。
+    plain: これは田中(たなか)さんの傘(かさ)？
+    english: Is this Tanaka’s umbrella?
+exercises:
+  - id: owner
+    kind: choose
+    style: polite
+    english: This is my 〇.
+    words: [thing]
+    sentence: これは私(わたし)＿〇です。
+    answer: の
+    wrong: [は, も]
+    why: の joins the owner and the thing.
+  - id: too
+    kind: choose
+    style: polite
+    english: This is a 〇. That is a 〇 too.
+    words: [thing, food, drink]
+    sentence: これは〇です。それ＿〇です。
+    answer: も
+    wrong: [の, か]
+    why: も means “too” and takes the place of は.
+  - id: owner-order
+    kind: order
+    style: polite
+    english: That is Tanaka’s 〇.
+    words: [thing]
+    parts: [それは, 田中(たなか)さん, の, 〇, です]
+    why: The owner comes first, then の, then the thing.
+  - id: write-owner
+    kind: type
+    style: polite
+    english: Is this your 〇, Tanaka?
+    words: [thing]
+    sentence: これは田中(たなか)さん＿〇ですか。
+    answer: の
+    why: の joins the owner and the thing. To Tanaka, you use the name instead of a word for “you”.
+  - id: write-too
+    kind: type
+    style: polite
+    english: This is my 〇. That is my 〇 too.
+    words: [thing]
+    sentence: これは私(わたし)の〇です。それ＿私(わたし)の〇です。
+    answer: も
+    why: も means “too” and takes the place of は.

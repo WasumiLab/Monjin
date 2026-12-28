@@ -1,0 +1,73 @@
+title: Say and ask what something is
+pattern: 〜は〜です
+references:
+  - { name: "Tofugu: です", url: "https://www.tofugu.com/japanese-grammar/desu/" }
+  - { name: "Tofugu: か", url: "https://www.tofugu.com/japanese-grammar/particle-ka/" }
+  - { name: "Tofugu: これ, それ, あれ", url: "https://www.tofugu.com/japanese-grammar/kore-sore-are-dore/" }
+  - { name: "Tae Kim: Introduction", url: "https://guidetojapanese.org/learn/grammar" }
+  - { name: "Tae Kim: The topic particle は", url: "https://guidetojapanese.org/learn/grammar/particlesintro" }
+  - { name: "Tae Kim: Polite form", url: "https://guidetojapanese.org/learn/grammar/polite" }
+rule:
+  - これは水(みず)です means “This is water”. は marks what you are talking about, here これ, “this”. As this marker, は is read わ.
+  - What you say about it comes next, and です ends the sentence politely.
+  - Put か at the end to ask これは水(みず)ですか, “Is this water?”. The order of the words stays the same.
+  - これ is something near you, それ something near the person you talk to, and あれ something away from you both.
+  - Japanese has no words for “a” and “the”.
+  - Friends leave です out, or use だ, which sounds firmer. To ask, they say これは水(みず)？ with a rising voice. だ doesn’t go into such a question.
+examples:
+  - polite: これは水(みず)です。
+    plain: これは水(みず)だ。
+    english: This is water.
+  - polite: これは水(みず)ですか。
+    plain: これは水(みず)？
+    english: Is this water?
+  - polite: それは本(ほん)です。
+    plain: それは本(ほん)だ。
+    english: That is a book.
+exercises:
+  - id: topic
+    kind: choose
+    style: polite
+    english: This is a 〇.
+    words: [thing, food, drink]
+    sentence: これ＿〇です。
+    answer: は
+    wrong: [を, か]
+    why: は marks what you are talking about, here これ.
+  - id: statement
+    kind: choose
+    style: polite
+    english: That is a 〇.
+    words: [thing, food, drink]
+    sentence: それは〇＿。
+    answer: です
+    other_style: [だ]
+    wrong: [ですか]
+    why: です ends a polite statement. With か it would be a question.
+  - id: question-order
+    kind: order
+    style: polite
+    english: Is this a 〇?
+    words: [thing, food, drink]
+    parts: [これは, 〇, です, か]
+    why: The order is the same as in a statement. Only か is added at the end.
+  - id: write-statement
+    kind: type
+    style: polite
+    english: This is a 〇.
+    words: [thing, food, drink]
+    sentence: これは〇＿。
+    answer: です
+    other_style: [だ]
+    why: です ends a polite statement.
+  - id: write-question
+    kind: type
+    style: polite
+    english: Is that a 〇?
+    words: [thing, food, drink]
+    sentence: それは〇＿。
+    using: か
+    answer: ですか
+    also: [でしょうか]
+    other_style: [か]
+    why: A polite question is the statement with か at the end. Without です, か sounds blunt.

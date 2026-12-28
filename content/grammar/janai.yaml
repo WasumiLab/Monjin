@@ -1,0 +1,58 @@
+title: Say what something is not
+pattern: 〜じゃないです
+references:
+  - { name: "Tofugu: じゃない and ではない", url: "https://www.tofugu.com/japanese-grammar/janai-dewanai/" }
+  - { name: "Tae Kim: Polite form", url: "https://guidetojapanese.org/learn/grammar/polite" }
+  - { name: "Tae Kim: State-of-being", url: "https://guidetojapanese.org/learn/grammar/stateofbeing" }
+rule:
+  - Put じゃないです where です was. これは水(みず)です, “This is water”, becomes これは水(みず)じゃないです, “This is not water”.
+  - じゃありません means the same and sounds a little more formal. Both are right here.
+  - じゃ is short for では. In writing you will often see ではありません or ではないです.
+  - Friends leave です out and say これは水(みず)じゃない.
+examples:
+  - polite: これは水(みず)じゃないです。
+    plain: これは水(みず)じゃない。
+    english: This is not water.
+  - polite: それは本(ほん)じゃないです。
+    plain: それは本(ほん)じゃない。
+    english: That is not a book.
+  - polite: これは魚(さかな)じゃありません。
+    plain: これは魚(さかな)じゃない。
+    english: This is not fish.
+exercises:
+  - id: choose-not
+    kind: choose
+    style: polite
+    english: This is not a 〇.
+    words: [thing, food, drink]
+    sentence: これは〇＿。
+    answer: じゃないです
+    other_style: [じゃない]
+    wrong: [です]
+    why: じゃないです is the polite “is not”.
+  - id: topic
+    kind: choose
+    style: polite
+    english: That is not a 〇.
+    words: [thing, food, drink]
+    sentence: それ＿〇じゃないです。
+    answer: は
+    wrong: [を, か]
+    why: は marks what you are talking about, also when you say what it is not.
+  - id: not-order
+    kind: order
+    style: polite
+    english: That is not a 〇.
+    words: [thing, food, drink]
+    parts: [それは, 〇, じゃない, です]
+    why: What it is not comes before じゃないです.
+  - id: write-not
+    kind: type
+    style: polite
+    english: This is not a 〇.
+    words: [thing, food, drink]
+    sentence: これは〇＿。
+    answer: じゃないです
+    also: [じゃありません, ではないです, ではありません]
+    other_style: [じゃない, ではない]
+    why: じゃないです and じゃありません are both the polite “is not”.

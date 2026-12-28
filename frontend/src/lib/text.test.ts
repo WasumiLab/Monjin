@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { query } from './api.ts';
-import { count, isSubmitEnter, when } from './text.ts';
+import { byScript, count, hasLatinLetters, isSubmitEnter, when } from './text.ts';
 
 describe('isSubmitEnter', () => {
 	it('submits on a plain Enter only', () => {
@@ -31,4 +31,18 @@ it('leaves empty values out of a query and repeats lists', () => {
 it('counts', () => {
 	expect(count(1, 'word')).toBe('1 word');
 	expect(count(1200, 'word')).toBe('1,200 words');
+});
+
+it('finds the Japanese in an explanation', () => {
+	expect(byScript('Put か at the end.')).toEqual([
+		{ text: 'Put ', japanese: false },
+		{ text: 'か', japanese: true },
+		{ text: ' at the end.', japanese: false }
+	]);
+	expect(byScript('〜は〜です')).toEqual([{ text: '〜は〜です', japanese: true }]);
+});
+
+it('notices when the Japanese keyboard is off', () => {
+	expect(['desu', 'でｓ', 'DESU'].map(hasLatinLetters)).toEqual([true, true, true]);
+	expect(['です', '本。', 'テレビ'].map(hasLatinLetters)).toEqual([false, false, false]);
 });

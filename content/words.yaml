@@ -1,0 +1,79 @@
+# The words that exercises put into their sentences. backend/app/content.py says how this file is read.
+# Common words come first: they fill up a lesson when the learner knows too few.
+
+# ── Things to own and carry ──
+- { word: 本(ほん), meaning: book, groups: [thing] }
+- { word: かばん, meaning: bag, groups: [thing], also: [鞄, カバン] }
+- { word: 傘(かさ), meaning: umbrella, groups: [thing] }
+- { word: 鍵(かぎ), meaning: key, groups: [thing], also: [カギ] }
+- { word: 車(くるま), meaning: car, groups: [thing] }
+- { word: 時計(とけい), meaning: watch, groups: [thing] }
+- { word: 切符(きっぷ), meaning: ticket, groups: [thing] }
+- { word: 写真(しゃしん), meaning: photo, groups: [thing] }
+- { word: 電話(でんわ), meaning: phone, groups: [thing] }
+- { word: 自転車(じてんしゃ), meaning: bicycle, groups: [thing] }
+- { word: 辞書(じしょ), meaning: dictionary, groups: [thing] }
+- { word: 財布(さいふ), meaning: wallet, groups: [thing] }
+- { word: 帽子(ぼうし), meaning: hat, groups: [thing], kana_is_clear: false }
+- { word: いす, meaning: chair, groups: [thing], also: [椅子, イス] }
+- { word: 机(つくえ), meaning: desk, groups: [thing] }
+- { word: 雑誌(ざっし), meaning: magazine, groups: [thing] }
+- { word: 新聞(しんぶん), meaning: newspaper, groups: [thing] }
+- { word: 手紙(てがみ), meaning: letter, groups: [thing] }
+- { word: 地図(ちず), meaning: map, groups: [thing] }
+- { word: 箱(はこ), meaning: box, groups: [thing] }
+- { word: 薬(くすり), meaning: medicine, countable: false, groups: [thing] }
+- { word: 荷物(にもつ), meaning: luggage, countable: false, groups: [thing] }
+- { word: ペン, meaning: pen, groups: [thing] }
+- { word: 鉛筆(えんぴつ), meaning: pencil, groups: [thing] }
+- { word: ノート, meaning: notebook, groups: [thing] }
+- { word: カメラ, meaning: camera, groups: [thing] }
+- { word: テレビ, meaning: TV, groups: [thing] }
+- { word: パソコン, meaning: computer, groups: [thing] }
+
+# ── Food ──
+- { word: 魚(さかな), meaning: fish, countable: false, groups: [food] }
+- { word: パン, meaning: bread, countable: false, groups: [food] }
+- { word: 肉(にく), meaning: meat, countable: false, groups: [food], also: [お肉] }
+- { word: 卵(たまご), meaning: egg, groups: [food], also: [玉子] }
+- { word: ご飯(はん), meaning: rice, countable: false, groups: [food], also: [御飯] }
+- { word: りんご, meaning: apple, groups: [food], also: [林檎, リンゴ] }
+- { word: 寿司(すし), meaning: sushi, countable: false, groups: [food], also: [お寿司, 鮨] }
+- { word: ケーキ, meaning: cake, countable: false, groups: [food] }
+- { word: 果物(くだもの), meaning: fruit, countable: false, groups: [food] }
+- { word: ラーメン, meaning: ramen, countable: false, groups: [food] }
+- { word: カレー, meaning: curry, countable: false, groups: [food] }
+- { word: バナナ, meaning: banana, groups: [food] }
+- { word: みかん, meaning: mandarin, groups: [food], also: [ミカン, 蜜柑] }
+- { word: お弁当(べんとう), meaning: boxed lunch, groups: [food], also: [弁当] }
+- { word: チーズ, meaning: cheese, countable: false, groups: [food] }
+
+# ── Drinks ──
+- { word: 水(みず), meaning: water, countable: false, groups: [drink], also: [お水] }
+- { word: お茶(ちゃ), meaning: tea, countable: false, groups: [drink], also: [茶] }
+- { word: コーヒー, meaning: coffee, countable: false, groups: [drink] }
+- { word: 牛乳(ぎゅうにゅう), meaning: milk, countable: false, groups: [drink] }
+- { word: ジュース, meaning: juice, countable: false, groups: [drink] }
+- { word: ビール, meaning: beer, countable: false, groups: [drink] }
+- { word: 紅茶(こうちゃ), meaning: black tea, countable: false, groups: [drink] }
+- { word: ワイン, meaning: wine, countable: false, groups: [drink] }
+
+# ── Places someone may look for ──
+- { word: 駅(えき), meaning: station, groups: [place] }
+- { word: トイレ, meaning: toilet, groups: [place] }
+- { word: ホテル, meaning: hotel, groups: [place] }
+- { word: 銀行(ぎんこう), meaning: bank, groups: [place] }
+- { word: 病院(びょういん), meaning: hospital, groups: [place] }
+- { word: 学校(がっこう), meaning: school, groups: [place] }
+- { word: 空港(くうこう), meaning: airport, groups: [place] }
+- { word: 出口(でぐち), meaning: exit, groups: [place] }
+- { word: 入口(いりぐち), meaning: entrance, groups: [place], also: [入り口] }
+- { word: コンビニ, meaning: convenience store, groups: [place] }
+- { word: レストラン, meaning: restaurant, groups: [place] }
+- { word: 公園(こうえん), meaning: park, groups: [place], kana_is_clear: false }
+- { word: 図書館(としょかん), meaning: library, groups: [place] }
+- { word: 郵便局(ゆうびんきょく), meaning: post office, groups: [place] }
+- { word: 大学(だいがく), meaning: university, groups: [place] }
+- { word: スーパー, meaning: supermarket, groups: [place] }
+- { word: 薬局(やっきょく), meaning: pharmacy, groups: [place] }
+- { word: バス停(てい), meaning: bus stop, groups: [place] }

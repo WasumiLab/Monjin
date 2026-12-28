@@ -10,10 +10,11 @@ Monjin (門人, "pupil") is a website for learning to read and write Japanese wi
 **Works today**
 - Reads your vocabulary and how well you know each word from Anki, through [AnkiConnect](https://ankiweb.net/shared/info/2055492159). It never edits your cards. If you switch it on, it starts Anki's own sync with AnkiWeb first.
 - A profile from a short questionnaire and a kana check.
+- Grammar lessons from zero: a short rule, then exercises that prefer the words you know from Anki.
 - Accounts by invitation. Everyone syncs with the Anki on their own computer, and nobody sees the words or results of anyone else.
 
 **Planned, in this order**
-1. A grammar path from zero, with exercises that prefer the words you know
+1. More grammar, and a daily review that brings exercises back before you forget them
 2. Short texts at your level, with furigana and word lookup
 3. A Claude plugin for chatting in Japanese at your level
 4. Use on a phone

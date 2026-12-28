@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import BookOpen from '@lucide/svelte/icons/book-open';
+	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
 	import House from '@lucide/svelte/icons/house';
 	import Plug from '@lucide/svelte/icons/plug';
 	import NotebookPen from '@lucide/svelte/icons/notebook-pen';
@@ -15,6 +16,7 @@
 
 	const links = [
 		{ href: '/', label: 'Home', icon: House },
+		{ href: '/grammar', label: 'Grammar', icon: GraduationCap },
 		{ href: '/words', label: 'Words', icon: BookOpen },
 		{ href: '/profile', label: 'Profile', icon: NotebookPen },
 		{ href: '/anki', label: 'Anki', icon: Plug },
@@ -64,7 +66,7 @@
 		>
 			<ul class="flex sm:gap-1">
 				{#each links as { href, label, icon: Icon } (href)}
-					{@const current = page.url.pathname === href}
+					{@const current = page.url.pathname === href || page.url.pathname.startsWith(`${href}/`)}
 					<li class="max-sm:flex-1">
 						<a
 							{href}

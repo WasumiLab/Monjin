@@ -151,3 +151,47 @@ export interface KanaResult {
 export interface KanaCheck {
 	results: KanaResult[];
 }
+
+export interface Piece {
+	text: string;
+	reading: string | null;
+}
+
+export interface PointRow {
+	id: string;
+	title: string;
+	pattern: string;
+	state: 'new' | 'started' | 'done';
+}
+
+export interface Point extends PointRow {
+	rule: Piece[][];
+	examples: { polite: Piece[]; plain: Piece[] | null; english: string }[];
+	now: string;
+}
+
+export interface Exercise {
+	id: string;
+	kind: 'choose' | 'order' | 'type';
+	style: 'polite' | 'plain';
+	english: string;
+	sentence: Piece[];
+	options: Piece[][];
+	using: string | null;
+	note: string | null;
+	word: { id: string; reading: string; meaning: string; known: boolean } | null;
+	turn: number;
+}
+
+export interface Lesson {
+	exercise: Exercise | null;
+	/** In right answers: a new exercise needs more than one. */
+	done: number;
+	total: number;
+}
+
+export interface Graded {
+	result: 'right' | 'other_style' | 'wrong';
+	solution: Piece[];
+	why: Piece[];
+}

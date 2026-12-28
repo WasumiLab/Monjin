@@ -7,7 +7,7 @@ A local website for learning Japanese with the learner's own Anki vocabulary. RE
 backend/app/    routers, services, daos, models; anki/ = cleanup of card fields
 backend/alembic/ migrations;  backend/tests/  fake_anki.py stands in for Anki
 frontend/src/   routes/ pages; lib/api.ts requests to the backend; lib/anki.ts requests to Anki; lib/components/ui/ shadcn-svelte
-content/        grammar points and sentences (planned)
+content/        grammar points, their exercises and the word bank; backend/app/content.py reads and checks them
 compose.yaml    the PostgreSQL database
 compound-docs/  why things were decided: INDEX.md first
 scripts/        start, setup and the checks
