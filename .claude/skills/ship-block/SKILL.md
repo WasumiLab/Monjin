@@ -24,10 +24,10 @@ Launch the reviewers in one message so they run side by side:
 | Change | Reviewers |
 |---|---|
 | any code | `functional-suitability`, `security` |
-| a new feature or a restructuring | also `reliability`, `performance`, `maintainability`, `flexibility` |
 | sync, database, migrations | also `reliability`, `performance` |
-| scripts, settings, dependencies, layout | also `reliability`, `flexibility` |
 | `content/` | `japanese-content`, always |
+
+`/pr` says which reviewers look at the whole branch.
 
 Use the agent type `<name>-reviewer`. A session that started before the file existed doesn't know the type: launch an `Explore` agent on the model named in the file instead, and tell it to read `.claude/agents/<name>-reviewer.md` and follow it. Give each one the diff path, the repo path and one sentence about the change. Don't summarise the rubric or hint at findings.
 
@@ -35,7 +35,7 @@ Use the agent type `<name>-reviewer`. A session that started before the file exi
 Check each against the code. Then fix it, or skip it with a reason. If a fix changes something the user decided, ask first. After fixes beyond wording, repeat step 1 and let the reviewer that raised it look again.
 
 ## 4. Document
-Update the docs whose facts changed (`docs.md`), and the compound doc where the work needs one. Then launch `docs-ownership-reviewer` and `docs-decay-reviewer` on the prose and handle their findings the same way.
+Update the docs whose facts changed (`docs.md`), and note decisions in the compound doc where the work needs one. Then launch `docs-ownership-reviewer` and `docs-decay-reviewer` on the prose and handle their findings the same way.
 
 ## 5. Show and stop
 Tell the user what changed, what the reviewers found, what was fixed and what was skipped and why. Name what wasn't tested. Propose the commit message and wait.

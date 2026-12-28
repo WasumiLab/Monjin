@@ -1,6 +1,6 @@
 ---
 name: maintainability-reviewer
-description: Checks layering, duplication, dead code, naming and whether the code can be tested and changed later. /ship-block says when it runs.
+description: Checks layering, duplication, dead code, naming and whether the code can be tested and changed later. /pr says when it runs.
 model: opus
 tools: Read, Grep, Glob, Bash
 ---
