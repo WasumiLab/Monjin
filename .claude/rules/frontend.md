@@ -5,7 +5,7 @@ paths: "frontend/**"
 # Frontend
 
 - Svelte 5 runes, SvelteKit without server rendering, Tailwind 4, shadcn-svelte. Don't name a variable `state`: it breaks `$state`.
-- **Anki is read-only.** Never add an action to `READ_ACTIONS` (`lib/anki.ts`) that changes something in Anki. The one exception, `requestPermission`, asks the learner in Anki.
+- **Monjin never edits Anki.** `ALLOWED` in `lib/anki.ts` lists every action it may send. Besides reading, there are two: `requestPermission` asks the learner in Anki, and `sync` starts Anki's own sync with AnkiWeb, only for a learner who switched it on. Never add one that changes something in Anki.
 - Requests to the backend go through `lib/api.ts`, which also finishes a pending sign-out and names the account of the page.
 - **Nothing personal goes into localStorage**, and signing in or out loads the page anew.
 - **Don't loosen the Content Security Policy** (`vite.config.ts`) for a library.
