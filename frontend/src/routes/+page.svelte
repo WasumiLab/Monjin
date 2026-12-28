@@ -39,7 +39,7 @@
 			done: !!mappings?.length,
 			title: 'Connect your Anki deck',
 			numeral: '二',
-			text: 'Monjin reads your words and how well you know them. It never changes anything in Anki.',
+			text: 'Monjin reads your words and how well you know them. It never edits your cards.',
 			href: '/anki',
 			action: 'Connect'
 		}

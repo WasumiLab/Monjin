@@ -71,15 +71,16 @@ const fail = (error: Error) => () => {
 	throw error;
 };
 
-it('never sends an action that changes something in Anki', async () => {
-	for (const action of ['addNote', 'updateNoteFields', 'deleteNotes', 'deleteDecks', 'setDueDate', 'multi', 'sync'])
+it('sends no action outside its list', async () => {
+	for (const action of ['addNote', 'updateNoteFields', 'deleteNotes', 'deleteDecks', 'setDueDate', 'multi'])
 		await expect(anki.call(action)).rejects.toThrow('not an allowed');
 	expect(asked).toEqual([]);
 	// Spelled out, so that allowing one more action takes a second, deliberate change here.
 	expect(anki.READ_ACTIONS).toEqual(['version', 'deckNames', 'modelNames', 'modelFieldNames', 'findCards', 'cardsInfo']);
+	expect(anki.ALLOWED).toEqual([...anki.READ_ACTIONS, 'requestPermission', 'sync']);
 });
 
-it('uses only the listed actions and one that asks the learner', async () => {
+it('uses only the listed actions, one that asks the learner and one the learner switched on', async () => {
 	Object.assign(answers, {
 		requestPermission: () => ({ permission: 'granted' }),
 		deckNames: () => ['b', 'a'],
@@ -92,7 +93,60 @@ it('uses only the listed actions and one that asks the learner', async () => {
 	expect(await anki.decks()).toEqual(['a', 'b']);
 	await anki.noteTypes('a');
 	await anki.sync();
-	expect(new Set(asked.map((a) => a.action))).toEqual(new Set([...anki.READ_ACTIONS, 'requestPermission']));
+	const usual = [...anki.READ_ACTIONS, 'requestPermission'];
+	expect(new Set(asked.map((a) => a.action))).toEqual(new Set(usual));
+	answers.sync = () => null;
+	anki.syncAnkiWeb(true);
+	await anki.sync();
+	expect(new Set(asked.map((a) => a.action))).toEqual(new Set([...usual, 'sync']));
+});
+
+it('syncs with AnkiWeb first, and only when that is switched on', async () => {
+	answers.sync = () => null;
+	const steps: string[] = [];
+	expect((await anki.sync((step) => steps.push(step))).skipped).toBeUndefined();
+	expect(asked.map((a) => a.action)).not.toContain('sync');
+	anki.syncAnkiWeb(true);
+	asked = [];
+	await anki.sync((step) => steps.push(step));
+	expect(asked.map((a) => a.action)).toEqual(['sync', 'findCards', 'cardsInfo']);
+	expect(steps).toEqual(['words', 'ankiweb', 'words']);
+	anki.syncAnkiWeb(false);
+	expect(stored.size).toBe(0);
+});
+
+it.each([
+	['sync: auth not configured', "isn't signed in"],
+	['Close editors before changing collection lifecycle.', 'Browse, Add and Edit'],
+	['network error', 'Anki reported: network error']
+])('still reads the words when AnkiWeb is left out because of: %s', async (why, shown) => {
+	anki.syncAnkiWeb(true);
+	answers.sync = refuse(why);
+	expect((await anki.sync()).skipped).toContain(shown);
+	expect(sent).toHaveLength(1);
+});
+
+it.each([
+	['which side counts', refuse('Full sync cancelled.')],
+	['which side counts', refuse('Sync status 3 not one of [0, 1]')],
+	['still syncing', refuse('Collection lifecycle operation is active.')],
+	['still syncing', refuse('Anki has an active collection operation.')],
+	['still syncing', fail(new DOMException('', 'TimeoutError'))],
+	["Can't reach", fail(new TypeError('Failed to fetch'))]
+])('reads and sends nothing when the sync with AnkiWeb ends with: %s', async (message, answer) => {
+	anki.syncAnkiWeb(true);
+	answers.sync = answer;
+	await expect(anki.sync()).rejects.toThrow(message);
+	expect(asked.map((a) => a.action)).toEqual(['sync']);
+	expect(sent).toEqual([]);
+});
+
+it('takes a browser that gives up late for a sync that still runs', async () => {
+	anki.syncAnkiWeb(true);
+	const now = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValueOnce(60_000);
+	answers.sync = fail(new TypeError('Failed to fetch'));
+	await expect(anki.sync()).rejects.toThrow('still syncing');
+	now.mockRestore();
 });
 
 it('asks this computer only, on the chosen port', async () => {

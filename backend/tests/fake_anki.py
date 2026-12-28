@@ -64,6 +64,9 @@ class FakeAnki:
     def do_version(self):
         return 6
 
+    def do_sync(self):
+        return None
+
     def do_deckNames(self):
         return ["Test", "Test::Core", "Empty"]
 

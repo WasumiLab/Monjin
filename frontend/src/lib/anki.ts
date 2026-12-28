@@ -9,9 +9,12 @@ import type { CardIn, Mapping, NoteIn, NoteType, NoteTypeIn, SyncIn, SyncRun, Vo
 
 /** None of them changes anything in Anki. */
 export const READ_ACTIONS = ['version', 'deckNames', 'modelNames', 'modelFieldNames', 'findCards', 'cardsInfo'] as const;
-/** The one exception: it adds this website to AnkiConnect's settings, after asking the learner in Anki. */
+/** Adds this website to AnkiConnect's settings, after asking the learner in Anki. */
 const ASK = 'requestPermission';
-const ALLOWED = new Set<string>([...READ_ACTIONS, ASK]);
+/** Starts Anki's own sync with AnkiWeb, like the button in Anki. Only for a learner who has switched it on. */
+const WEB_SYNC = 'sync';
+/** Everything Monjin may send. The permission in AnkiConnect would also cover changing and deleting. */
+export const ALLOWED: readonly string[] = [...READ_ACTIONS, ASK, WEB_SYNC];
 
 /** What we use of a card. Without this list, Anki also renders the question and answer of every card. */
 export const CARD_KEYS = ['note', 'fields', 'type', 'interval', 'queue', 'reps', 'lapses'] as const;
@@ -22,6 +25,8 @@ const READ_TIMEOUT = 60_000;
 const VERSION_TIMEOUT = 3_000;
 /** Somebody has to find the question in Anki and answer it. */
 const ASK_TIMEOUT = 120_000;
+/** AnkiConnect answers when images and sounds are synced too. */
+const WEB_SYNC_TIMEOUT = 300_000;
 
 /** The port belongs to this computer and not to the account, so it stays in this browser. */
 const PORT = `${import.meta.env.MONJIN_DB_NAME}-anki-port`;
@@ -41,17 +46,36 @@ export function usePort(value: number) {
 	else localStorage.setItem(PORT, String(value));
 }
 
+/** Which Anki is signed in to AnkiWeb belongs to this computer too. */
+const WEB = `${import.meta.env.MONJIN_DB_NAME}-ankiweb`;
+export const syncsAnkiWeb = () => localStorage.getItem(WEB) === 'on';
+
+export function syncAnkiWeb(on: boolean) {
+	if (on) localStorage.setItem(WEB, 'on');
+	else localStorage.removeItem(WEB);
+}
+
 export class AnkiError extends Error {}
 
 /** Anki is closed, listens on another port or doesn't know this website. A browser doesn't say which. */
 export class AnkiUnreachable extends AnkiError {}
+
+/** The program is there and takes too long. */
+class AnkiSilent extends AnkiError {}
+
+/** A sync with AnkiWeb is running, or its question is open in Anki. Until then, Anki answers nothing else. */
+export class AnkiBusy extends AnkiError {
+	constructor() {
+		super('Anki is still syncing with AnkiWeb, or asks you something. Look at Anki, and try again when it is done.');
+	}
+}
 
 /** AnkiConnect understood the request and refused it. */
 class AnkiRefused extends AnkiError {}
 
 /** Only exported for the test: everything else goes through the functions below. */
 export async function call<T>(action: string, params: object = {}, timeout = READ_TIMEOUT): Promise<T> {
-	if (!ALLOWED.has(action)) throw new Error(`'${action}' is not an allowed AnkiConnect action`);
+	if (!ALLOWED.includes(action)) throw new Error(`'${action}' is not an allowed AnkiConnect action`);
 	const at = port();
 	let text: string;
 	try {
@@ -65,7 +89,7 @@ export async function call<T>(action: string, params: object = {}, timeout = REA
 		text = await res.text();
 	} catch (e) {
 		if (e instanceof Error && e.name === 'TimeoutError')
-			throw new AnkiError("Anki is open but doesn't answer. Close any open window in Anki and try again.");
+			throw new AnkiSilent("Anki is open but doesn't answer. Close any open window in Anki and try again.");
 		throw new AnkiUnreachable(`Can't reach Anki on port ${at}. Is it open, with AnkiConnect set to this port?`);
 	}
 	let answer: { result?: T; error?: unknown } | null;
@@ -76,6 +100,8 @@ export async function call<T>(action: string, params: object = {}, timeout = REA
 	}
 	if (typeof answer !== 'object' || answer?.result === undefined)
 		throw new AnkiError(`The program on port ${at} doesn't answer like AnkiConnect.`);
+	// AnkiConnect has no codes for its refusals, only texts.
+	if (/operation is active|active collection operation/i.test(String(answer.error))) throw new AnkiBusy();
 	if (answer.error) throw new AnkiRefused(`Anki reported: ${answer.error}`);
 	return answer.result;
 }
@@ -176,11 +202,41 @@ async function notes(deck: Mapping): Promise<NoteIn[]> {
 	return [...found.values()];
 }
 
+/** A browser with a shorter limit of its own breaks off as if Anki were closed. A closed Anki is noticed at once. */
+const BROKEN_OFF = 10_000;
+
+/** Returns why the sync with AnkiWeb didn't finish. The words on this computer are still worth reading then. */
+async function webSync(): Promise<string | undefined> {
+	const start = performance.now();
+	try {
+		await call(WEB_SYNC, {}, WEB_SYNC_TIMEOUT);
+	} catch (e) {
+		if (e instanceof AnkiSilent) throw new AnkiBusy();
+		if (e instanceof AnkiUnreachable && performance.now() - start > BROKEN_OFF) throw new AnkiBusy();
+		if (!(e instanceof AnkiRefused)) throw e;
+		// One whole collection has to replace the other. Until the learner has decided which, the cards here may be
+		// the wrong ones. Older versions of AnkiConnect don't ask and report a "Sync status".
+		if (/cancel|sync status/i.test(e.message))
+			throw new AnkiError('Anki has to know which side counts, this computer or AnkiWeb. Press Sync in Anki and choose. Nothing was changed here.');
+		if (/not configured/i.test(e.message)) return "Anki isn't signed in to AnkiWeb. Press Sync in Anki once to sign in.";
+		if (/close editors/i.test(e.message)) return "Close Anki's Browse, Add and Edit windows before the next sync.";
+		return e.message;
+	}
+}
+
+export type Step = 'ankiweb' | 'words';
+
 /**
  * Reads everything before it sends anything, so a sync that breaks off changes nothing. The backend compares
  * the decks and the last sync with its own: they may have changed while Anki was read.
  */
-export async function sync(): Promise<SyncRun> {
+export async function sync(onstep: (step: Step) => void = () => {}): Promise<{ run: SyncRun; skipped?: string }> {
+	let skipped: string | undefined;
+	if (syncsAnkiWeb()) {
+		onstep('ankiweb');
+		skipped = await webSync();
+	}
+	onstep('words');
 	const [mappings, { last_sync }] = await Promise.all([
 		api.get<Mapping[]>('/anki/mappings'),
 		api.get<VocabStats>('/vocab/stats')
@@ -190,5 +246,5 @@ export async function sync(): Promise<SyncRun> {
 	// The backend refuses it too. But it hangs up during the upload, which looks like a lost connection.
 	if (new Blob([JSON.stringify(read)]).size > SYNC_MAX_BYTES)
 		throw new AnkiError('Your decks are too large for one sync. Choose a shorter field for the meaning, or remove a deck. Nothing was changed.');
-	return api.post<SyncRun>('/anki/sync', read);
+	return { run: await api.post<SyncRun>('/anki/sync', read), skipped };
 }

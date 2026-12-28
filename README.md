@@ -8,7 +8,7 @@
 Monjin (門人, "pupil") is a website for learning to read and write Japanese with the words you already learn in Anki. It runs on your own computer, and your data stays there.
 
 **Works today**
-- Reads your vocabulary and how well you know each word from Anki, through [AnkiConnect](https://ankiweb.net/shared/info/2055492159). It never writes to Anki.
+- Reads your vocabulary and how well you know each word from Anki, through [AnkiConnect](https://ankiweb.net/shared/info/2055492159). It never edits your cards. If you switch it on, it starts Anki's own sync with AnkiWeb first.
 - A profile from a short questionnaire and a kana check.
 - Accounts by invitation. Everyone syncs with the Anki on their own computer, and nobody sees the words or results of anyone else.
 

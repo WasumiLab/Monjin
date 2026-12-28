@@ -15,6 +15,7 @@
 	let connected = $state<boolean>();
 	let port = $state<number | null>(anki.port());
 	let choosingPort = $state(false);
+	let ankiWeb = $state(anki.syncsAnkiWeb());
 	let mappings = $state<Mapping[]>([]);
 	let decks = $state<string[]>([]);
 	let deck = $state('');
@@ -49,11 +50,17 @@
 	}
 
 	async function look() {
-		connected = false; // stays so if Anki answers with an error
-		if (!(await anki.isConnected())) return;
-		decks = await anki.decks();
-		connected = true;
-		choosingPort = false;
+		connected = undefined;
+		try {
+			const found = await anki.isConnected();
+			if (found) decks = await anki.decks();
+			connected = found;
+			if (found) choosingPort = false;
+		} catch (e) {
+			// Busy means that Anki is there. The steps to connect it would be the wrong advice.
+			if (!(e instanceof anki.AnkiBusy)) connected = false;
+			throw e;
+		}
 	}
 
 	const load = () =>
@@ -140,7 +147,7 @@
 	<div class="mt-2 text-sm sm:flex sm:min-h-7 sm:items-center sm:gap-2">
 		<p class="flex items-baseline gap-2">
 			<span class={['size-2.5 shrink-0 rounded-full', connected ? 'bg-good' : 'bg-seal']}></span>
-			{connected ? `Connected on port ${anki.port()}. Monjin only reads from Anki.` : 'Not connected.'}
+			{connected ? `Connected on port ${anki.port()}. Monjin only reads your cards.` : 'Not connected.'}
 		</p>
 		{#if connected && !choosingPort}
 			<!-- On a phone in its own line, with its text below the text above. -->
@@ -216,6 +223,22 @@
 				<Button variant="outline" onclick={() => (adding = true)}>Add another deck</Button>
 			{/if}
 		</div>
+		<label class="mt-5 flex max-w-xl cursor-pointer items-start gap-3 pointer-coarse:py-2">
+			<input
+				type="checkbox"
+				bind:checked={ankiWeb}
+				onchange={() => anki.syncAnkiWeb(ankiWeb)}
+				disabled={syncing}
+				class="accent-primary mt-1 size-4 shrink-0"
+			/>
+			<span>
+				Sync Anki with AnkiWeb first
+				<span class="text-muted-foreground block text-sm">
+					One click then does both, so reviews from your phone count here too. Anki has to be signed in to AnkiWeb. If you
+					are in the middle of a review in Anki, finish it first. This applies to this browser only.
+				</span>
+			</span>
+		</label>
 	</section>
 {/if}
 
@@ -225,7 +248,7 @@
 		<div class="mt-4 space-y-5">
 			<div class="space-y-1.5">
 				<Label for="deck">Deck</Label>
-				<NativeSelect id="deck" class="w-full sm:w-96" bind:value={deck} onchange={pickDeck} disabled={busy}>
+				<NativeSelect id="deck" class="w-full sm:w-96" bind:value={deck} onchange={pickDeck} disabled={busy || syncing}>
 					<NativeSelectOption value="">Choose a deck</NativeSelectOption>
 					{#each decks as d (d)}<NativeSelectOption value={d}>{d}</NativeSelectOption>{/each}
 				</NativeSelect>
