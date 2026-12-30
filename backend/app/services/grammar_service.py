@@ -36,6 +36,7 @@ from app.schemas.grammar import (
     ExerciseOut,
     GroupOut,
     LessonOut,
+    LessonResetIn,
     LineOut,
     PartOut,
     PieceOut,
@@ -292,14 +293,16 @@ def _word_for(
     learner: _Learner,
     here: list[GrammarAnswer],
     everywhere: list[GrammarAnswer],
+    turn: int,
 ) -> Word | None:
     """Of the words the learner knows, the one this exercise has not used for the longest time, or of several
     the one no exercise has. Looking only at all exercises together would give each one the same word every
-    round when there are as many words as exercises. After a mistake, the same sentence comes back."""
+    round when there are as many words as exercises. After a mistake, the same sentence comes back,
+    unless the exercise was reset since."""
     fitting = {w.id: w for w in content.words_for(exercise)}
     if not fitting:
         return None
-    if here and not here[0].correct and here[0].word in fitting:
+    if turn and here and not here[0].correct and here[0].word in fitting:
         return fitting[here[0].word]
     choice = [w for w in learner.known if w in fitting]
     choice += [w for w in fitting if w not in choice][: max(0, WORDS_AT_LEAST - len(choice))]
@@ -347,8 +350,8 @@ def _exercise_out(
     learner = _learner(db, user_id)
     here = grammar_dao.newest_answers(db, user_id, ANSWERS_LOOKED_AT, key)
     everywhere = grammar_dao.newest_answers(db, user_id, ANSWERS_LOOKED_AT)
-    word = _word_for(load(), exercise, learner, here, everywhere)
     turn = cards[key].answers if key in cards else 0
+    word = _word_for(load(), exercise, learner, here, everywhere, turn)
     options: list[str] = []
     if isinstance(exercise, Choose):
         options = _shuffled(exercise.options, f"{key} {turn}")
@@ -422,3 +425,14 @@ def answer(db: Session, user_id: int, name: str, data: AnswerIn) -> AnswerOut:
         solution=learner.show(exercise.solved(word)),
         why=learner.show(exercise.why),
     )
+
+
+def reset(db: Session, user_id: int, name: str, data: LessonResetIn) -> None:
+    """Everything in these points is new again. The points come in the order they are taught."""
+    names = list(load().points)
+    first = names.index(_point(name).id)
+    chosen = {"only": [name], "onward": names[first:], "all": names}[data.scope]
+    # An answer that is being saved would otherwise bring its card back.
+    owner.lock_grammar(db, user_id)
+    grammar_dao.forget(db, user_id, chosen)
+    db.commit()

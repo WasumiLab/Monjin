@@ -44,7 +44,8 @@ class GrammarMark(Owned, Base):
 
 
 class GrammarAnswer(Owned, Base):
-    """Every answer, kept as history. The cards can be computed anew from it."""
+    """Every answer, kept as history. The cards can be computed anew from it: as many of the newest answers as
+    `GrammarCard.answers` says belong to the card, and older ones came before a reset."""
 
     __tablename__ = "grammar_answer"
     __table_args__ = (Index("ix_grammar_answer_user_id_id", "user_id", "id"),)

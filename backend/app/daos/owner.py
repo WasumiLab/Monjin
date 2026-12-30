@@ -21,5 +21,5 @@ def lock_words(db: Session, user_id: int) -> bool:
 
 
 def lock_grammar(db: Session, user_id: int) -> None:
-    """Answers of one user are saved one after the other. Ends with the transaction."""
+    """What changes the progress of one user happens one after the other. Ends with the transaction."""
     db.execute(select(func.pg_advisory_xact_lock(_GRAMMAR, user_id)))

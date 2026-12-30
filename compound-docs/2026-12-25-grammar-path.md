@@ -54,6 +54,12 @@ Lessons that start without any grammar and prefer words the learner already know
 - **Whoever finished a lesson before there were marks gets its polite mark in the migration.** Without it, a finished lesson that gets new exercises would look as if it had never been done.
 - **A picture keeps its height and is cut at the sides on a narrow screen.** Scaling it down made the text in the speech bubbles unreadable on a phone.
 - **Lessons without pictures still show their rule and examples, and have only a polite part.** They get pictures one after the other. Hiding them until then was the alternative.
+- **The learner can start lessons over, and that takes the hanamaru too.** "Only marks and progress that stay" means that Monjin takes nothing away by itself. A reset is the learner's own choice, for example after a long pause. Everything of the lesson is new again, and the mix closes until polite and plain are done. Keeping the mark was the alternative: the lesson would look finished and new at once. Monjin asks first, and says how many lessons and marks it concerns.
+- **A reset is for this lesson, for this lesson and all after it, or for all lessons.** "The whole chapter" takes the place of the last one once chapters exist. A choice that would do the same as another isn't shown. There is no reset for a single part.
+- **A reset deletes cards and marks and keeps the answers.** How often a card was answered says how many of the newest answers belong to it, so the cards can still be computed anew. An older mistake no longer brings back its sentence.
+- **The answer is put together from blocks, by dragging or tapping, and only "Check" sends it.** One tap used to send an answer, so a slip counted as a mistake. Tapping stays beside dragging for the keyboard and screen readers. A library for dragging was the alternative: moving a few blocks needs little code, and the Content Security Policy stays as it is.
+- **The gap is as wide as the widest answer on offer.** With a gap as wide as its block, the sentence wrapped anew and the buttons below moved under the finger. A fixed width that doesn't depend on the options would be too narrow for some.
+- **"Previous" shows what was answered since the page was opened, with the solution, and nothing can be answered again there.** It is for looking back or showing someone. Loading older answers from the database was the alternative. It needs a request that rebuilds old exercises, and can be added later. An exercise that was begun stays as it is while looking back.
 - **Tae Kim's Japanese Grammar Guide (2012 edition) is one of the references to check a point against.** It is licensed CC BY-NC-SA, so an adapted text would have to carry that licence too. Explanations and sentences stay our own. It teaches plain before polite, so its order isn't followed.
 
 ## Gotchas
@@ -68,5 +74,6 @@ Lessons that start without any grammar and prefer words the learner already know
 
 
 ## Open
+- Dragging was never tried with a real finger, only with a mouse and simulated touches.
 - Where rules of pronunciation are explained: 何 as なん before d, t and n and before counting words, otherwise なに, は as "wa", を as "o", and sound changes in numbers such as 三百. They are neither grammar nor vocabulary, and the same few rules come back in many lessons.
 - When the dictionary for word types is added, and how it is updated.

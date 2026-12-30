@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { nextPart, nextPoint, progress } from './parts.ts';
+import { nextPart, nextPoint, progress, resetChoices } from './parts.ts';
 import type { Part, PointRow } from './types.ts';
 
 const part = (name: Part['part'], changes: Partial<Part> = {}): Part => ({
@@ -34,4 +34,14 @@ test('polite comes first in every point, then the rest', () => {
 	expect(nextPoint([first, point('b', part('polite'))])?.id).toBe('b');
 	expect(nextPoint([point('0', part('polite', DONE)), first])?.id).toBe('a');
 	expect(nextPoint([point('0', part('polite', DONE))])).toBeUndefined();
+});
+
+test('a reset offers every choice that differs from the others', () => {
+	const points = ['a', 'b', 'c'].map((id) => point(id, part('polite')));
+	const offered = (id: string, of = points) =>
+		resetChoices(of, id).map((c) => [c.scope, c.points.map((p) => p.id).join('')]);
+	expect(offered('a')).toEqual([['only', 'a'], ['all', 'abc']]);
+	expect(offered('b')).toEqual([['only', 'b'], ['onward', 'bc'], ['all', 'abc']]);
+	expect(offered('c')).toEqual([['only', 'c'], ['all', 'abc']]);
+	expect(offered('a', points.slice(0, 1))).toEqual([['only', 'a']]);
 });

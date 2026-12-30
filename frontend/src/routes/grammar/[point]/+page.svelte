@@ -4,30 +4,38 @@
 	import { api, message } from '#lib/api.ts';
 	import Japanese from '#lib/components/Japanese.svelte';
 	import Notice from '#lib/components/Notice.svelte';
+	import Reset from '#lib/components/Reset.svelte';
 	import Rule from '#lib/components/Rule.svelte';
 	import Scenes from '#lib/components/Scenes.svelte';
 	import Hanamaru from '#lib/components/drawings/Hanamaru.svelte';
 	import Partner from '#lib/components/drawings/Partner.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { isDone, nextPart, PART_NAMES, progress } from '#lib/parts.ts';
-	import type { Part, Point } from '#lib/types.ts';
+	import { isDone, isStarted, nextPart, PART_NAMES, progress } from '#lib/parts.ts';
+	import type { Part, Point, PointRow } from '#lib/types.ts';
 
 	let point = $state<Point>();
+	let points = $state<PointRow[]>([]);
 	let error = $state('');
 
 	// Choosing a part changes the address too, but only another point is loaded anew.
 	const id = $derived(page.params.point);
 	$effect(() => {
-		const wanted = id;
 		point = undefined;
-		error = '';
-		api
-			.get<Point>(`/grammar/${encodeURIComponent(wanted ?? '')}`)
-			.then((found) => {
-				if (wanted === id) point = found;
-			})
-			.catch((e) => (error = message(e)));
+		load(id);
 	});
+
+	async function load(wanted: string | undefined) {
+		error = '';
+		try {
+			const found = await Promise.all([
+				api.get<Point>(`/grammar/${encodeURIComponent(wanted ?? '')}`),
+				api.get<PointRow[]>('/grammar')
+			]);
+			if (wanted === id) [point, points] = found;
+		} catch (e) {
+			if (wanted === id) error = message(e);
+		}
+	}
 
 	const chosen = $derived.by(() => {
 		const wanted = page.url.searchParams.get('part');
@@ -49,10 +57,13 @@
 <svelte:head><title>{point?.title ?? 'Grammar'} · Monjin</title></svelte:head>
 
 {#snippet start()}
-	<Button href={practise}>
-		{#if isDone(chosen)}Practise again{:else if chosen.moss}Do the new exercises{:else if chosen.started}Continue
-			practising{:else}Practise{/if}
-	</Button>
+	<div class="flex flex-wrap gap-3">
+		<Button href={practise}>
+			{#if isDone(chosen)}Practise again{:else if chosen.moss}Do the new exercises{:else if chosen.started}Continue
+				practising{:else}Practise{/if}
+		</Button>
+		{#if point && points.some(isStarted)}<Reset id={point.id} {points} onreset={() => load(id)} />{/if}
+	</div>
 {/snippet}
 
 <div class="max-w-xl">

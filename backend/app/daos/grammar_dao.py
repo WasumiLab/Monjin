@@ -1,6 +1,7 @@
+from collections.abc import Collection
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -46,3 +47,11 @@ def save_mark(db: Session, user_id: int, part: str, exercises: list[str]) -> Non
             index_elements=[GrammarMark.user_id, GrammarMark.part], set_={"exercises": exercises}
         )
     )
+
+
+def forget(db: Session, user_id: int, points: Collection[str]) -> None:
+    """Cards and marks of these points, also those of exercises that are no longer in the material. The
+    answers stay."""
+    for model, name in ((GrammarCard, GrammarCard.exercise), (GrammarMark, GrammarMark.part)):
+        of_points = func.split_part(name, "/", 1).in_(points)
+        db.execute(delete(model).where(owner.owned_by(model, user_id), of_points))

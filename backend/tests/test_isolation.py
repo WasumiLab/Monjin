@@ -92,6 +92,7 @@ CASES = [
         "/api/grammar/{point}/answers",
         json={"exercise": "topic", "word": "水", "answer": "は", "turn": 1},
     ),
+    Case("POST", "/api/grammar/{point}/reset", json={"scope": "all"}),
     Case("GET", "/api/profile"),
     Case("GET", "/api/profile", new_here=True),
     Case("PUT", "/api/profile", json=PROFILE),

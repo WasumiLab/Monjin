@@ -3,7 +3,7 @@ from pydantic import AwareDatetime
 
 from app.content import Part
 from app.routers.access import Db, Route, User
-from app.schemas.grammar import AnswerIn, AnswerOut, LessonOut, PointOut, PointRow
+from app.schemas.grammar import AnswerIn, AnswerOut, LessonOut, LessonResetIn, PointOut, PointRow
 from app.services import grammar_service
 
 router = APIRouter(prefix="/grammar", tags=["grammar"], route_class=Route)
@@ -28,3 +28,8 @@ def lesson(db: Db, user: User, point: str, part: Part, since: AwareDatetime | No
 @router.post("/{point}/answers")
 def answer(db: Db, user: User, point: str, data: AnswerIn) -> AnswerOut:
     return grammar_service.answer(db, user.id, point, data)
+
+
+@router.post("/{point}/reset", status_code=204)
+def reset(db: Db, user: User, point: str, data: LessonResetIn) -> None:
+    grammar_service.reset(db, user.id, point, data)

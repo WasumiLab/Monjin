@@ -134,6 +134,12 @@ class AnswerIn(BaseModel):
     turn: int
 
 
+class LessonResetIn(BaseModel):
+    """What to learn anew: only this point, this one and all that come after it, or every point."""
+
+    scope: Literal["only", "onward", "all"]
+
+
 class AnswerOut(BaseModel):
     result: Literal["right", "other_style", "wrong"]
     solution: Text

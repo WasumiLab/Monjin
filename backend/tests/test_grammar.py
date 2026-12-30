@@ -416,3 +416,73 @@ def test_every_plain_ending_can_be_typed_in_the_mix(client, clock, monkeypatch, 
 def test_only_the_ending_that_fits_the_tone_is_right(client, clock, given, result):
     shown = {"id": "write-friend-statement", "word": {"id": "水"}, "turn": 0}
     assert answer(client, shown, answer=given).json()["result"] == result
+
+
+def reset(client, scope, point="desu"):
+    return client.post(f"/api/grammar/{point}/reset", json={"scope": scope}).status_code
+
+
+def test_a_reset_starts_the_lesson_anew(client, clock, new_session):
+    go_through(client, clock)
+    go_through(client, clock, part="plain")
+    answer(client, client.get("/api/grammar/desu/mix/lesson").json()["exercise"])
+    with new_session() as db:
+        answers = len(db.scalars(select(GrammarAnswer)).all())
+    assert reset(client, "only") == 204
+    for part in ("polite", "plain", "mix"):
+        found = part_of(client, part)
+        assert (found["started"], found["done"], found["growth"], found["moss"]) == (False, 0, 0, 0)
+        assert found["open"] == (part != "mix")
+    with new_session() as db:
+        assert not db.scalars(select(GrammarMark)).all()
+        assert len(db.scalars(select(GrammarAnswer)).all()) == answers
+    assert go_through(client, clock) == [*EXERCISES, *EXERCISES]
+    assert finished(client)
+
+
+@pytest.mark.parametrize(("scope", "left"), [("only", [0, 2, 3]), ("onward", [0]), ("all", [])])
+def test_how_far_a_reset_goes(client, clock, scope, left):
+    names = list(content.load().points)[:4]
+    for name in names:
+        shown = client.get(f"/api/grammar/{name}/polite/lesson").json()["exercise"]
+        assert answer(client, shown, point=name).status_code == 200
+    assert reset(client, scope, names[1]) == 204
+    assert [i for i, name in enumerate(names) if part_of(client, point=name)["started"]] == left
+
+
+def test_a_reset_also_forgets_exercises_that_left_the_material(client, new_session):
+    learned = {"state": 2, "step": None, "stability": 1, "difficulty": 5, "answers": 2}
+    names = ["desu/gone", "desu-more/topic"]
+    with new_session() as db:
+        for name in names:
+            user_id = int(client.headers["x-monjin-account"])
+            db.add(GrammarCard(user_id=user_id, exercise=name, due=utcnow(), last_review=utcnow(), **learned))
+        db.commit()
+    assert reset(client, "only") == 204
+    with new_session() as db:
+        assert list(db.scalars(select(GrammarCard.exercise))) == names[1:]
+
+
+def test_a_mistake_before_a_reset_does_not_bring_its_word_back(client, clock):
+    missed = with_word(client)
+    answer(client, missed, right=False)
+    reset(client, "only")
+    again = with_word(client)
+    assert again["id"] == missed["id"] and again["turn"] == 0
+    assert again["word"] != missed["word"]
+
+
+def test_a_page_from_before_a_reset(client, clock):
+    first = client.get(LESSON).json()["exercise"]
+    answer(client, first, right=False)
+    clock.now += timedelta(minutes=2)
+    old = client.get(LESSON).json()["exercise"]
+    assert (old["id"], old["turn"]) == (first["id"], 1)
+    reset(client, "only")
+    assert answer(client, old).status_code == 409
+    assert not part_of(client)["started"]
+
+
+def test_a_reset_that_makes_no_sense(client):
+    assert reset(client, "only", "nothing") == 404
+    assert reset(client, "nothing") == 422
